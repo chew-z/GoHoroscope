@@ -46,6 +46,12 @@ tasks:
     cmds:
       - install -m 0755 {{.BINARY_PATH}} {{.INSTALL_DIR}}/horoscope
 
+  deploy:
+    desc: Build and install horoscope to {{.INSTALL_DIR}}, then confirm it is the binary on PATH
+    deps: [install]
+    cmds:
+      - command -v {{.BINARY}}
+
   run:
     desc: Build and run the binary
     deps: [build]
