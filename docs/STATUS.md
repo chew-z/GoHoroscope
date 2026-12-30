@@ -1,0 +1,47 @@
+---
+title: GoHoroscope status
+date: 2026-12-30
+status: active
+tags: [status]
+---
+
+# Status
+
+> Where the project stands today.
+> Design lives in [ARCHITECTURE.md](ARCHITECTURE.md); unresolved work in [OPEN_ITEMS.md](OPEN_ITEMS.md).
+
+## Toolchain
+
+- `go` directive: **1.27** (bumped from 1.26 on 2026-12-30; stale `toolchain go1.26.2` line removed).
+- Installed: go1.27.5 darwin/arm64 — agrees with the directive.
+- golangci-lint 2.16.0, go-task 3.55.0.
+- cgo is required: swephgo links `libswe.so` (Swiss Ephemeris).
+  The library lives outside the repo; `Taskfile.yml` carries the paths
+  (`LIBSWE_LIBDIR` for linking, `LIBSWE_ABS_PATH` for runtime).
+
+## Health
+
+- `task check` passes: gofmt clean, `go vet` clean, golangci-lint 0 issues,
+  all 4 retrograde tests pass (they run because `SWISSPATH` is set in the shell;
+  they skip without it).
+- Test binaries load `libswe.so` through a gitignored symlink at the repo root,
+  created by the `libswe:link` task that `test`, `test:short` and `cover` depend on.
+- `task build` produces `bin/horoscope` with the libswe load path rewritten to
+  `/usr/local/lib/libswe.so`; `task install` copies it to `~/.local/bin`.
+- `SWISSPATH` points at `/usr/local/share/sweph/ephe`, which does not exist on
+  this machine; the ephemeris files are in `~/Projekty/Astro/ephe`.
+  Computations still run (Swiss Ephemeris falls back to the built-in Moshier
+  ephemeris when files are missing) — see OPEN_ITEMS.md.
+- Nothing is deployed; this is a personal CLI installed via `task install`.
+
+## Recent changes
+
+- 2026-12-30 — Scaffold init finished and repo modernized: go 1.27 bump,
+  `go fix` (SplitSeq in tests), lint cleanup (13 findings to 0),
+  Taskfile merged with the scaffold gate (cgo on, libswe handling kept),
+  `.gitignore` aligned with the scaffold template, role docs filled,
+  `.env.example` corrected to dotenv format, README typos fixed.
+- 2026-05-05 — Retrograde station fixes: velocity probes filter spurious
+  stations, day-aligned reseed after skips, radians rejected, in-progress
+  retrogrades surfaced (commits c6bbf22, 5d0daea, 48dc192).
+- 2023-07-13 and earlier — original tool, last touched before the 2026 revival.

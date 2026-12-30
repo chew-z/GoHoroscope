@@ -73,11 +73,11 @@ func Bodies(when time.Time) []float64 {
 
 /* Houses() - fill in all houses (sign, position, cusp)
  */
-func Houses(Cusps []float64) *[]House {
+func Houses(cusps []float64) *[]House {
 	var houses []House
 	for house := 1; house <= 12; house++ {
-		degreeUt := deg2rad(float64(Cusps[house]))
-		for i, _ := range signNames {
+		degreeUt := deg2rad(float64(cusps[house]))
+		for i := range signNames {
 			degLow := float64(i) * math.Pi / 6.0
 			degHigh := float64((i + 1)) * math.Pi / 6.0
 			if degreeUt >= degLow && degreeUt < degHigh {
@@ -98,7 +98,7 @@ func Houses(Cusps []float64) *[]House {
 /* Cusps() gest cusps and asmc
  */
 func Cusps(when time.Time, lat float64, lon float64, housesystem string) ([]float64, []float64, error) {
-	hsys := system[houseSystem]
+	hsys := system[housesystem]
 	cusps := make([]float64, 13)
 	asmc := make([]float64, 10)
 	serr := make([]byte, 256)
@@ -214,9 +214,8 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 		}
 	}
 	end := start.AddDate(2, 0, 1) // look ahead up to 2 years and 1 day
-	step := 0
 	var x2 []float64
-	for d := start; d.After(end) == false; d = d.AddDate(0, 0, 1) {
+	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
 		jd := swephgo.Julday(d.Year(), int(d.Month()), d.Day(), float64(d.Hour()), swephgo.SeGregCal)
 		x2, _ = Waldo(d, ipl, iflag)
 		y2 := x2[0]
@@ -240,7 +239,7 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 		}
 		// This is where magic happens
 		for jd_step > 2/1440.0 {
-			jd_step = jd_step / 2
+			jd_step /= 2
 			t1 := *jdx
 			t0 := t1 - jd_step
 			t2 := t1 + jd_step
@@ -342,7 +341,6 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 		} else {
 			*idir = -1
 		}
-		step++
 		return 0
 	}
 
@@ -426,7 +424,7 @@ func getPlanetName(ipl int) string {
 given houses cusps
 */
 func getHouse(rad float64, houses *[]House) string {
-	for i, _ := range *houses {
+	for i := range *houses {
 		degLow := deg2rad((*houses)[i].DegreeUt)
 		var degHigh float64
 		if i == len(*houses)-1 {
@@ -480,7 +478,7 @@ func moonPhase(start time.Time) (*Moon, *Moon) {
 		date:  start,
 		phase: 1.0,
 	}
-	for d := start; d.After(end) == false; d = d.AddDate(0, 0, 1) {
+	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
 		phase, _ := Phase(d, swephgo.SeMoon)
 		if math.Abs(1.0-phase) < math.Abs(1.0-newMoon.phase) {
 			break

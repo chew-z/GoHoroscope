@@ -2,33 +2,38 @@
 
 A bit of astrology in terminal with Go.
 
-Prints Ascendant, Houses, Zodiac signs, Aspects, Positions, Solar and Lunar eclipses, Retrograde movements, nearest New Moon and Full Moon time and date.
+Prints Ascendant, Houses, Zodiac signs, Aspects, Positions, Solar and Lunar eclipses,
+Retrograde movements, nearest New Moon and Full Moon time and date.
 
-For htttp server with charts check [GoHoroscopeChart](https://github.com/chew-z/GoHoroscopeChart)
+For an HTTP server with charts check [GoHoroscopeChart](https://github.com/chew-z/GoHoroscopeChart)
 
 ## Installation
 
-```
+```text
 - git clone https://github.com/chew-z/GoHoroscope.git
-- go build -o ./bin/horoscope .
+- task build      # or: task install, to put horoscope in ~/.local/bin
 ```
 
-This project is using Swiss Ephemeris with [swephgo](https://github.com/mshafiee/swephgo) as a wrapper. You will also need Swiss Ephemem library and ephemeris files.
+This project is using Swiss Ephemeris with [swephgo](https://github.com/mshafiee/swephgo) as a wrapper.
+You will also need the Swiss Ephemeris library and ephemeris files.
 
-Download the Swiss Ephemeris Library [here](https://www.astro.com/ftp/swisseph/). After compiling the library, copy the libswe.so file to /usr/local/lib/
+Download the [Swiss Ephemeris Library](https://www.astro.com/ftp/swisseph/).
+After compiling the library, copy the libswe.so file to /usr/local/lib/
 
+```sh
+cp libswe.so /usr/local/lib/
 ```
-$ cp libswe.so /usr/local/lib/
-```
 
-[Download some ephemeris files](https://www.astro.com/ftp/swisseph/ephe/) and puth them in designated folder. _sepl_18.se1_ is a good place to start.
+[Download some ephemeris files](https://www.astro.com/ftp/swisseph/ephe/) and put them in a designated folder.
+_sepl_18.se1_ is a good place to start.
 
-Finally you will need some shell variables (timezone, geographical position, location of Swiss Ephemeris files on your system)
+Finally you will need some shell variables
+(timezone, geographical position, location of Swiss Ephemeris files on your system)
 
-```
+```sh
 export CITY="Europe/London"
-export LATITUDE="51.5072"¬
-export LONGITUDE="0.1276"¬
+export LATITUDE="51.5072"
+export LONGITUDE="0.1276"
 export HOUSE_SYSTEM="Placidus"
 export SWISSPATH="/usr/local/share/sweph/ephe"
 ```
@@ -37,7 +42,7 @@ or put variables in `.env` file looking like `.env.example`
 
 ## Usage
 
-```
+```text
 horoscope --horoscope [date]
 
 20 Apr 22 10:48 CEST - lat: 52.43, lon: 20.89
@@ -91,7 +96,7 @@ Ascendant: 139.43 MC: 33.71, House system: Placidus
 
 ```
 
-```
+```text
 horoscope --eclipse [date]
 
 +--------------------------------+
@@ -112,7 +117,7 @@ horoscope --eclipse [date]
 
 ```
 
-```
+```text
 horoscope --retrograde [date]
 
 +---------+----------------------+----------------------+
@@ -131,7 +136,7 @@ horoscope --retrograde [date]
 
 ```
 
-```
+```text
 horoscope --moon [date]
 
 +----------------------+-----+----------------------+-----+
@@ -164,7 +169,8 @@ horoscope --moon [date]
 
 ## Interpretation
 
-As for interpretation of various aspects etc. I find [Astrology King](https://astrologyking.com/) quite informative.
+As for interpretation of various aspects etc.
+I find [Astrology King](https://astrologyking.com/) quite informative.
 
 [Aspects](https://astrologyking.com/aspects/)
 

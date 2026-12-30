@@ -15,7 +15,6 @@ import (
 )
 
 var (
-	loc         string
 	city        = os.Getenv("CITY")
 	houseSystem = os.Getenv("HOUSE_SYSTEM")
 	location    *time.Location
@@ -147,7 +146,7 @@ func printRetroTo(w io.Writer, start time.Time, end time.Time) {
 		d := start
 		i := 0
 		prevDate := start
-		for d.After(end) == false {
+		for !d.After(end) {
 			// find nearest change of direction
 			if retval := RetroUt(d, ipl, iflag, &tx, &idir, &serr); retval < 0 {
 				log.Printf("Retro %s: %s", planetName, strings.TrimRight(string(serr), "\x00"))
@@ -185,14 +184,14 @@ func printRetroTo(w io.Writer, start time.Time, end time.Time) {
 			d = next
 		}
 	}
-	fmt.Fprintln(w, table.Render())
+	_, _ = fmt.Fprintln(w, table.Render())
 }
 
 func PrintEclipse(start time.Time, end time.Time) {
 	d := start
 	table1 := termtables.CreateTable()
 	table1.AddHeaders("Lunar Eclipse")
-	for d.After(end) == false {
+	for !d.After(end) {
 		l, _ := LunarEclipse(d, swephgo.SeEclAlltypesLunar)
 		wd := jdToUTC(&l[0])
 		// fmt.Printf("Lunar eclipse: %s\t \n", jdToLocal(&l[0])) // eclipse maximum [0]
@@ -202,7 +201,7 @@ func PrintEclipse(start time.Time, end time.Time) {
 	d = start
 	table2 := termtables.CreateTable()
 	table2.AddHeaders("Solar Eclipse")
-	for d.After(end) == false {
+	for !d.After(end) {
 		s, _ := SolarEclipse(d, swephgo.SeEclAlltypesSolar)
 		wd := jdToUTC(&s[0])
 		// fmt.Printf("Solar eclipse: %s\n", jdToLocal(&s[0])) // eclipse maximum [0]
@@ -220,7 +219,7 @@ func PrintMoons(when time.Time) {
 	table1 := termtables.CreateTable()
 	table1.AddHeaders("New Moon", "", "Full Moon", "")
 
-	for d := start.AddDate(0, -3, 0); d.After(end) == false; {
+	for d := start.AddDate(0, -3, 0); !d.After(end); {
 		newMoon, fullMoon := moonPhase(d)
 		if newMoon.date.After(start) || fullMoon.date.After(start) {
 			table1.AddRow(newMoon.date.Format(time.RFC822), newMoon.emoji, fullMoon.date.Format(time.RFC822), fullMoon.emoji)

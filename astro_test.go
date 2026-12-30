@@ -94,7 +94,7 @@ func TestPrintRetro_NoSpuriousEarlyPlutoRow(t *testing.T) {
 	}
 
 	cutoff := start.AddDate(0, 0, 7)
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		if !strings.Contains(line, "Pluto") {
 			continue
 		}
@@ -130,7 +130,7 @@ func TestPrintRetro_MonotonicProgress(t *testing.T) {
 	printRetroTo(&buf, start, end)
 
 	perPlanetLast := map[string]time.Time{}
-	for _, line := range strings.Split(buf.String(), "\n") {
+	for line := range strings.SplitSeq(buf.String(), "\n") {
 		planet := planetFromRow(line)
 		if planet == "" {
 			continue

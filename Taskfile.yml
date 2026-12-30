@@ -1,38 +1,141 @@
-version: '3'
+# Taskfile is GoHoroscope's task-runner configuration — https://taskfile.dev
+# Install the runner: brew install go-task
+# List available tasks: task --list
+version: "3"
 
 vars:
-  BIN: bin/horoscope
-  INSTALL_DIR: '{{.HOME}}/.local/bin'
+  BINARY: horoscope
+  BIN_DIR: bin
+  MAIN_PKG: .
+  BINARY_PATH: "{{.BIN_DIR}}/{{.BINARY}}"
+  INSTALL_DIR: "{{.HOME}}/.local/bin"
+  # libswe.so lives outside the repository; the built binary is rewritten to
+  # load it from LIBSWE_ABS_PATH at runtime (see the build task).
   LIBSWE_ABS_PATH: /usr/local/lib/libswe.so
   LIBSWE_LIBDIR: /Users/rrj/Projekty/Astro/lib
 
+env:
+  # swephgo links the Swiss Ephemeris C library — cgo must stay on.
+  CGO_ENABLED: "1"
+  # Every task that compiles or links needs to find libswe.so at build time.
+  LIBRARY_PATH: "{{.LIBSWE_LIBDIR}}"
+
 tasks:
   default:
-    cmds: [task: build]
+    desc: List all available tasks
+    cmds:
+      - task --list
+    silent: true
 
   build:
-    desc: Build the horoscope binary and rewrite libswe.so to an absolute path
-    env:
-      LIBRARY_PATH: '{{.LIBSWE_LIBDIR}}'
+    desc: Build the horoscope binary into bin/ and rewrite libswe.so to an absolute path
     sources:
-      - '*.go'
+      - "**/*.go"
       - go.mod
+      - go.sum
     generates:
-      - '{{.BIN}}'
+      - "{{.BINARY_PATH}}"
     cmds:
-      - mkdir -p $(dirname {{.BIN}})
-      - go build -o {{.BIN}} .
-      - install_name_tool -change libswe.so {{.LIBSWE_ABS_PATH}} {{.BIN}}
+      - mkdir -p {{.BIN_DIR}}
+      - go build -o {{.BINARY_PATH}} {{.MAIN_PKG}}
+      - install_name_tool -change libswe.so {{.LIBSWE_ABS_PATH}} {{.BINARY_PATH}}
 
   install:
     desc: Install horoscope to {{.INSTALL_DIR}}
     deps: [build]
     cmds:
-      - install -m 0755 {{.BIN}} {{.INSTALL_DIR}}/horoscope
+      - install -m 0755 {{.BINARY_PATH}} {{.INSTALL_DIR}}/horoscope
+
+  run:
+    desc: Build and run the binary
+    deps: [build]
+    cmds:
+      - "{{.BINARY_PATH}} {{.CLI_ARGS}}"
+
+  libswe:link:
+    internal: true
+    desc: Symlink libswe.so into the repo root so test binaries can load it (gitignored)
+    cmds:
+      - ln -sf {{.LIBSWE_ABS_PATH}} libswe.so
+    status:
+      - test -L libswe.so
 
   test:
-    desc: Run the Go test suite (ephemeris tests skip without SWISSPATH)
-    env:
-      LIBRARY_PATH: '{{.LIBSWE_LIBDIR}}'
+    desc: Run the full test suite with verbose output (ephemeris tests skip without SWISSPATH)
+    deps: [libswe:link]
+    cmds:
+      - go test -v ./...
+
+  test:short:
+    desc: Run tests without verbose output (ephemeris tests skip without SWISSPATH)
+    deps: [libswe:link]
     cmds:
       - go test ./...
+
+  cover:
+    desc: Run tests with coverage and open the HTML report
+    deps: [libswe:link]
+    cmds:
+      - go test -coverprofile=coverage.out ./...
+      - go tool cover -html=coverage.out
+
+  fmt:
+    desc: Format all Go files with gofmt
+    cmds:
+      - gofmt -w .
+
+  fmt:check:
+    desc: Fail if any Go file is not gofmt-formatted
+    cmds:
+      - |
+        unformatted=$(gofmt -l .)
+        if [ -n "$unformatted" ]; then
+          echo "These files need gofmt:"
+          echo "$unformatted"
+          exit 1
+        fi
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  lint:
+    desc: Run golangci-lint and auto-fix where possible
+    cmds:
+      - golangci-lint run --fix ./...
+
+  lint:ci:
+    desc: Run golangci-lint without auto-fixing
+    cmds:
+      - golangci-lint run ./...
+
+  lint:md:
+    desc: Lint Markdown, including rule files
+    cmds:
+      - markdownlint-cli2 "**/*.md"
+
+  tidy:
+    desc: Tidy and verify module dependencies
+    cmds:
+      - go mod tidy
+      - go mod verify
+
+  deps:update:
+    desc: Update dependencies, then tidy
+    cmds:
+      - go get -u ./...
+      - go mod tidy
+
+  check:
+    desc: Run the quality gate
+    cmds:
+      - task: fmt:check
+      - task: vet
+      - task: lint:ci
+      - task: test:short
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -f {{.BINARY_PATH}} coverage.out

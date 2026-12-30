@@ -32,24 +32,14 @@ func julian(d time.Time) *float64 {
 	return &jd
 }
 
-/* Begining of the Day */
+/* Beginning of the Day */
 func bod(t time.Time) time.Time {
 	year, month, day := t.Date()
 	return time.Date(year, month, day, 0, 0, 0, 0, time.Local)
 }
 
-/* Noon of the Day */
-func nod(t time.Time) time.Time {
-	year, month, day := t.Date()
-	return time.Date(year, month, day, 12, 0, 0, 0, time.Local)
-}
-
 func smallestSignedAngleBetween(x float64, y float64) float64 {
 	return math.Min(2.0*math.Pi-math.Abs(x-y), math.Abs(x-y))
-}
-
-func fixangle(a float64) float64 {
-	return (a - 360*math.Floor(a/360))
 }
 
 func rad2deg(r float64) float64 {

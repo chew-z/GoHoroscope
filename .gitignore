@@ -5,13 +5,26 @@ libswe.so
 *.bak
 bin/**
 LICENSE
+coverage.out
+CONTAINER.md
+container-run.toml
+*.scaffold
+docs/reports/
+docs/retired/
+.vscode/
+run_*.sh
+LSP.md
+GODOC.md
 
-
-.claude/
+.claude/*
+!.claude/rules/
+.claude/rules/scaffold/
 .codanna/
 .codannaignore
 .codex/
 .fastembed_cache
 .mcp.json
+.qoder/*
+!.qoder/rules/
 
 .task/
