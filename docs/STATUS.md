@@ -36,6 +36,15 @@ tags: [status]
 
 ## Recent changes
 
+- 2026-12-30 — Fixed the `-m` timezone bug: `julian()` (utils.go) fed local
+  wall-clock fields to `swephgo.Julday`, which expects UT, so lunations printed
+  1 h (CET) / 2 h (CEST) early. Now converts to UTC first. `-m`'s 12 Aug 2026
+  new moon moved 17:47 → 19:47 CEST, matching `-e`'s 19:46 eclipse; the Apr 2027
+  full moon is now 21 Apr 01:27 CEST. `Retro`'s two inline `Julday` calls
+  (astro.go) moved to `julian()` in lockstep so `-r` stays correct — fixing
+  `julian()` alone would have shifted every `-r` row by the offset. `-e` and `-r`
+  outputs unchanged; `-h` charts now cast at the true instant. Two regression
+  tests added; `task check` green.
 - 2026-12-30 — Scaffold init finished and repo modernized: go 1.27 bump,
   `go fix` (SplitSeq in tests), lint cleanup (13 findings to 0),
   Taskfile merged with the scaffold gate (cgo on, libswe handling kept),

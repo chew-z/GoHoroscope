@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -177,4 +178,46 @@ func planetFromRow(line string) string {
 		return planet
 	}
 	return ""
+}
+
+// TestJulian_ZoneIndependent guards the root cause of the -m timezone bug:
+// julian() must convert to UT before handing calendar fields to swephgo.Julday.
+// The same instant expressed in UTC and in Europe/Warsaw must give the same
+// Julian day. Before the fix, local wall-clock was fed as UT, so the two differed
+// by the zone offset (1h CET / 2h CEST) and -m lunations printed that much early.
+// Pure calendar math — no ephemeris files needed.
+func TestJulian_ZoneIndependent(t *testing.T) {
+	warsaw, err := time.LoadLocation("Europe/Warsaw")
+	if err != nil {
+		t.Skipf("Europe/Warsaw unavailable: %v", err)
+	}
+	// 2027-04-20 23:27 UTC == 2027-04-21 01:27 CEST (the full moon the user cited).
+	inst := time.Date(2027, time.April, 20, 23, 27, 0, 0, time.UTC)
+	jdUTC := *julian(inst)
+	jdLocal := *julian(inst.In(warsaw))
+	if math.Abs(jdUTC-jdLocal) > 1e-9 {
+		t.Errorf("julian is zone-dependent: UTC=%.9f Warsaw=%.9f (diff %.9f days)", jdUTC, jdLocal, jdUTC-jdLocal)
+	}
+}
+
+// TestMoonPhase_NewMoonMatchesSolarEclipse is the end-to-end check the bug report
+// pointed at: the 2026-08-12 total solar eclipse maximum is essentially the new
+// moon, so -m (moonPhase) and -e (SolarEclipse) must agree within minutes. The
+// zone bug made -m print 17:47 CEST against -e's correct 19:46 CEST — a 2h gap.
+func TestMoonPhase_NewMoonMatchesSolarEclipse(t *testing.T) {
+	requireEphemeris(t)
+
+	start := time.Date(2026, time.August, 1, 0, 0, 0, 0, time.UTC)
+	s, err := SolarEclipse(start, swephgo.SeEclAlltypesSolar)
+	if err != nil {
+		t.Fatalf("SolarEclipse: %v", err)
+	}
+	eclMax := jdToUTC(&s[0])
+
+	nm, _ := moonPhase(start)
+	diff := nm.date.Sub(eclMax)
+	if diff < -30*time.Minute || diff > 30*time.Minute {
+		t.Errorf("new moon %s vs eclipse max %s: diff %s, want within ±30m",
+			nm.date.UTC().Format(time.RFC3339), eclMax.Format(time.RFC3339), diff)
+	}
 }

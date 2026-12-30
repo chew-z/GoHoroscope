@@ -34,10 +34,6 @@ tags: [open-items]
   Reproduced: `CITY=Invalid/Zone bin/horoscope -h` →
   `panic: time: missing Location in call to Time.In`.
   (Empty `CITY` is fine — `LoadLocation("")` returns UTC.)
-- 2026-12-30 — `Retro` builds its reference Julian day from the hour only,
-  dropping minutes and seconds (astro.go:197), while the guard at astro.go:237
-  claims to skip stations "within 30 minutes of start moment". The comparison
-  is against a truncated start, so the guard window is wrong for non-hour starts.
 
 ## Debt
 

@@ -27,8 +27,13 @@ func jdToLocal(jd *float64) time.Time {
 }
 
 func julian(d time.Time) *float64 {
-	h := float64(d.Hour()) + float64(d.Minute())/60 + float64(d.Second())/3600
-	jd := swephgo.Julday(d.Year(), int(d.Month()), d.Day(), h, swephgo.SeGregCal)
+	// swephgo.Julday expects UT. Extract the calendar fields in UTC, not in d's
+	// own zone: feeding local wall-clock (CET/CEST) as UT shifted every ephemeris
+	// lookup by the zone offset, which made -m lunations 1h (winter) / 2h (summer)
+	// early. Converting here keeps -m, -h and the -e/-r search starts on true UT.
+	u := d.UTC()
+	h := float64(u.Hour()) + float64(u.Minute())/60 + float64(u.Second())/3600
+	jd := swephgo.Julday(u.Year(), int(u.Month()), u.Day(), h, swephgo.SeGregCal)
 	return &jd
 }
 

@@ -194,7 +194,7 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 	}
 	var tx float64
 	jd_step := 1.0
-	jd0 := swephgo.Julday(start.Year(), int(start.Month()), start.Day(), float64(start.Hour()), swephgo.SeGregCal)
+	jd0 := *julian(start) // UT, consistent with Waldo→julian below
 	start = bod(start)
 
 	// Default (fallback) seed — used if prior-day samples unavailable
@@ -216,7 +216,11 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 	end := start.AddDate(2, 0, 1) // look ahead up to 2 years and 1 day
 	var x2 []float64
 	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
-		jd := swephgo.Julday(d.Year(), int(d.Month()), d.Day(), float64(d.Hour()), swephgo.SeGregCal)
+		// Must use the same UT conversion as Waldo→julian: the scan axis and the
+		// ephemeris samples share one space, so the station vertex lands at TT and
+		// RetroUt's Deltat subtraction yields true UT. An inline local-as-UT Julday
+		// here would desync from julian() and shift every -r row by the zone offset.
+		jd := *julian(d)
 		x2, _ = Waldo(d, ipl, iflag)
 		y2 := x2[0]
 		// get parabola y = ax^2  + bx + c  and derivative y' = 2ax + b
