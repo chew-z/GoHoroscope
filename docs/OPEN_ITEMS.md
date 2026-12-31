@@ -1,6 +1,6 @@
 ---
 title: GoHoroscope open items
-date: 2026-12-30
+date: 2026-12-31
 status: active
 tags: [open-items]
 ---
@@ -39,14 +39,6 @@ tags: [open-items]
   Reproduced: `CITY=Invalid/Zone bin/horoscope -h` →
   `panic: time: missing Location in call to Time.In`.
   (Empty `CITY` is fine — `LoadLocation("")` returns UTC.)
-- 2026-12-31 — `-m` prints a full moon late when it falls less than 14 days after
-  the new moon: the search window starts at new moon + 14 days (astro.go:510-511).
-  The gap from least to greatest lit fraction runs from 13.9 to 15.6 days;
-  when it is under 14 days the peak lies before the window and the search returns the window's start.
-  69 of 738 lunations (1990–2040), up to about 2.5 hours late, median about an hour.
-  The April 2027 full moon prints 21 Apr 01:27 CEST; the lit fraction peaks at 00:11 CEST.
-  Decided 2026-12-31: start the search earlier.
-  Tracked as [issue 5](https://github.com/chew-z/GoHoroscope/issues/5).
 - 2026-12-31 — `-m` prints wrong first rows in some years.
   When the Moon is waxing on the start date, the new-moon search stops at once and
   returns the start date minus one day (astro.go:485-505).

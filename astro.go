@@ -471,7 +471,7 @@ func getSign(rad float64) string {
 	 moonPhase() - find nearest New Moon and Full Moona from start
 		1) Find nearest New Moon within 29 days from now
 		2) Find exact time of new moon (up to a minute)
-		3) Jump 14 days
+		3) Jump 13 days
 		4) Find exact time of Full Moon (up to a minute)
 		5) Jump 14 days
 		6) Repeat 2
@@ -507,8 +507,9 @@ func moonPhase(start time.Time) (*Moon, *Moon) {
 	newMoon.phaseName = mph.PhaseName()
 	newMoon.emoji = emoji.Sprintf("%s", moonEmoji(newMoon.phaseName))
 
-	start = newMoon.date.AddDate(0, 0, 14)
-	end = newMoon.date.AddDate(0, 0, 16) // look ahead up to 2 days
+	// The lit fraction can peak less than 14 days after its minimum.
+	start = newMoon.date.Add(13 * 24 * time.Hour)
+	end = newMoon.date.Add(16 * 24 * time.Hour)
 	ps, _ = Phase(start, swephgo.SeMoon)
 	startMoon = Moon{
 		date:  start,

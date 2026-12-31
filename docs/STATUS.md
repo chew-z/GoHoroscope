@@ -1,6 +1,6 @@
 ---
 title: GoHoroscope status
-date: 2026-12-30
+date: 2026-12-31
 status: active
 tags: [status]
 ---
@@ -22,7 +22,7 @@ tags: [status]
 ## Health
 
 - `task check` passes: gofmt clean, `go vet` clean, golangci-lint 0 issues,
-  all 7 tests pass (the 5 that need the ephemeris run because `SWISSPATH` is set in the shell;
+  all 8 tests pass (the 6 that need the ephemeris run because `SWISSPATH` is set in the shell;
   they skip without it).
 - Test binaries load `libswe.so` through a gitignored symlink at the repo root,
   created by the `libswe:link` task that `test`, `test:short` and `cover` depend on.
@@ -36,6 +36,9 @@ tags: [status]
 
 ## Recent changes
 
+- 2026-12-31 — `-m` now looks for the full moon 13–16 days after the new moon
+  ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)). The old 14-day
+  lower bound missed early peaks, including 20 April 2027 at 22:13 UTC.
 - 2026-12-31 — The date argument, the default date and the start of day are now reckoned in `CITY`,
   not in the machine's timezone
   ([issue 7](https://github.com/chew-z/GoHoroscope/issues/7)).
