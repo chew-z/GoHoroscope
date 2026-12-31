@@ -214,32 +214,46 @@ func PrintEclipse(start time.Time, end time.Time) {
 	fmt.Println(table2.Render())
 }
 
+// lunation is one row of the moon table: a new moon and the full moon after it.
 type lunation struct {
 	newMoon, fullMoon *Moon
 }
 
-func moonRows(when time.Time) []lunation {
+// moonRows lists the lunations that hold every new and full moon between
+// 1 January of when's year and one year and one day after when. Rows are whole:
+// the first is the one whose full moon is the first after 1 January, the last
+// is the one whose new moon is the last before the end.
+func moonRows(when time.Time) ([]lunation, error) {
 	start := time.Date(when.Year(), time.January, 1, 0, 0, 0, 0, location)
 	end := when.AddDate(1, 0, 1)
 	var rows []lunation
-	for d := start.AddDate(0, -3, 0); d.Before(end); {
-		newMoon, fullMoon := moonPhase(d)
-		if newMoon == nil || newMoon.date.After(end) {
-			break
+	// A lunation that began 30 days or more before 1 January has its full
+	// moon before then too, so nothing earlier can belong to the table.
+	for d := start.AddDate(0, 0, -30); ; {
+		newMoon, fullMoon, err := moonPhase(d)
+		if err != nil {
+			return nil, err
+		}
+		if newMoon.date.After(end) {
+			return rows, nil
 		}
 		if fullMoon.date.After(start) {
 			rows = append(rows, lunation{newMoon, fullMoon})
 		}
-		// Starting at full moon cannot skip the next minimum.
+		// The next new moon is the first one after this full moon.
 		d = fullMoon.date
 	}
-	return rows
 }
 
 func PrintMoons(when time.Time) {
+	rows, err := moonRows(when)
+	if err != nil {
+		log.Println(err.Error())
+		return
+	}
 	table := termtables.CreateTable()
 	table.AddHeaders("New Moon", "", "Full Moon", "")
-	for _, row := range moonRows(when) {
+	for _, row := range rows {
 		table.AddRow(row.newMoon.date.Format(time.RFC822), row.newMoon.emoji,
 			row.fullMoon.date.Format(time.RFC822), row.fullMoon.emoji)
 	}

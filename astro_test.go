@@ -214,7 +214,10 @@ func TestMoonPhase_NewMoonMatchesSolarEclipse(t *testing.T) {
 	}
 	eclMax := jdToUTC(&s[0])
 
-	nm, _ := moonPhase(start)
+	nm, _, err := moonPhase(start)
+	if err != nil {
+		t.Fatalf("moonPhase: %v", err)
+	}
 	diff := nm.date.Sub(eclMax)
 	if diff < -30*time.Minute || diff > 30*time.Minute {
 		t.Errorf("new moon %s vs eclipse max %s: diff %s, want within ±30m",

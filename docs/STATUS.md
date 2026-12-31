@@ -22,7 +22,7 @@ tags: [status]
 ## Health
 
 - `task check` passes: gofmt clean, `go vet` clean, golangci-lint 0 issues,
-  all 11 tests pass (the 9 that need the ephemeris run because `SWISSPATH` is set in the shell;
+  all 14 tests pass (the 12 that need the ephemeris run because `SWISSPATH` is set in the shell;
   they skip without it).
 - Test binaries load `libswe.so` through a gitignored symlink at the repo root,
   created by the `libswe:link` task that `test`, `test:short` and `cover` depend on.
@@ -36,14 +36,20 @@ tags: [status]
 
 ## Recent changes
 
-- 2026-12-31 — `-m` finds the next new moon even when the Moon is waxing
-  ([issue 6](https://github.com/chew-z/GoHoroscope/issues/6)). It brackets a
-  minimum before refining it, compares interior samples for both events and
-  starts the next search at full moon. Tests check the opening rows of 2029
-  and the timing, continuity and bounds of the 1990–2040 tables.
+- 2026-12-31 — The moon search behind `-m` was rewritten as one routine for both events
+  ([issue 6](https://github.com/chew-z/GoHoroscope/issues/6)).
+  It brackets the turning point of the lit fraction from any starting phase,
+  then narrows it to the minute from samples inside the bracket.
+  `Phase` now asks the ephemeris in Universal Time, so every `-m` time is one or two minutes
+  earlier than before; the new moons that were up to 17 minutes off are right.
+  An ephemeris failure prints a message, not a table of garbage rows.
+  The `goMoonPhase` dependency is gone.
+  Checked against a minute-by-minute sampling of the lit fraction:
+  all 759 rows of the 1990–2040 tables match to the minute.
 - 2026-12-31 — `-m` now looks for the full moon 13–16 days after the new moon
   ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)). The old 14-day
-  lower bound missed early peaks, including 20 April 2027 at 22:13 UTC.
+  lower bound missed early peaks, including 20 April 2027 at 22:12 UTC.
+  Superseded by the entry above.
 - 2026-12-31 — The date argument, the default date and the start of day are now reckoned in `CITY`,
   not in the machine's timezone
   ([issue 7](https://github.com/chew-z/GoHoroscope/issues/7)).

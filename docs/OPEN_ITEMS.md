@@ -52,20 +52,22 @@ Evidence and measurements for the 2026-12-31 entries:
 
 ## Debt
 
-- 2026-12-30 — Ephemeris errors are discarded in scan loops:
-  `Waldo` at astro.go:68, 224, 250-254 and `Phase` at astro.go:494.
+- 2026-12-30 — Ephemeris errors are discarded in the house lookup and the retrograde scan:
+  `Waldo` at astro.go:68, 226, 252-256.
   A mid-scan failure silently yields zeros instead of an error.
+  Fix as in the moon search: return the error up to the `Print…` function.
 - 2026-12-30 — Pointer-to-slice API: `Houses` returns `*[]House` (astro.go:76)
-  and `getHouse` takes `*[]House` (astro.go:430). Non-idiomatic; changing it
+  and `getHouse` takes `*[]House` (astro.go:432). Non-idiomatic; changing it
   touches the exported API, so it needs an explicit OK.
-- 2026-12-30 — Debug logging left in `getHouse`'s fallback path (astro.go:453).
+- 2026-12-30 — Debug logging left in `getHouse`'s fallback path (astro.go:455).
 - 2026-12-30 — Unknown CLI flags do nothing silently; there is no fallback
   usage message after the flag dispatch (main.go:30-86).
-- 2026-12-31 — `Waldo` and `Phase` pass Universal Time to `swephgo.Calc` and
-  `swephgo.Pheno`, which expect Terrestrial Time (astro.go:173, 155): positions are
-  about 69 seconds early (Moon 37 arcseconds). `RetroUt` compensates afterwards
-  (astro.go:183), so a switch to `CalcUt`/`PhenoUt` must change both together.
-- 2026-12-31 — README samples for `-h` and `-m` predate the timezone fix.
-- 2026-12-30 — Dependencies are old: dateparse (2021), goMoonPhase (2021),
+- 2026-12-31 — `Waldo` passes Universal Time to `swephgo.Calc`, which expects
+  Terrestrial Time (astro.go:175): `-h` positions are about 69 seconds early
+  (Moon 37 arcseconds). `RetroUt` compensates afterwards (astro.go:185).
+  Fix: switch `Waldo` to `CalcUt` and drop the `Deltat` correction in `RetroUt`
+  in the same change; `-r` output must not move. `Phase` already uses `PhenoUt`.
+- 2026-12-31 — README sample for `-h` predates the timezone fix.
+- 2026-12-30 — Dependencies are old: dateparse (2021),
   scylladb/termtables (which pulls the apcera fork as an indirect dep).
   `task deps:update` exists; run it deliberately, with the gate after.

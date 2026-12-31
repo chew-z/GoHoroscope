@@ -4,7 +4,6 @@ go 1.27
 
 require (
 	github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de
-	github.com/janczer/goMoonPhase v0.0.0-20210411203237-6c61017953a8
 	github.com/joho/godotenv v1.5.1
 	github.com/kyokomi/emoji/v2 v2.2.15
 	github.com/mshafiee/swephgo v1.1.0
