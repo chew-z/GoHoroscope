@@ -39,17 +39,21 @@ tags: [open-items]
   Reproduced: `CITY=Invalid/Zone bin/horoscope -h` →
   `panic: time: missing Location in call to Time.In`.
   (Empty `CITY` is fine — `LoadLocation("")` returns UTC.)
-- 2026-12-31 — `-m` prints wrong first rows in some years.
-  When the Moon is waxing on the start date, the new-moon search stops at once and
-  returns the start date minus one day (astro.go:485-505).
-  The next search then starts only 27 days later (main.go:229), so the error shrinks by
-  about 2.5 days per row instead of clearing.
-  `PrintMoons` always starts on 1 October of the previous year (main.go:224);
-  the rows are wrong when the Moon is about 10 to 14 days old on that date.
-  Years 1990–2040 with rows more than an hour wrong: 1991, 1999, 2002, 2010, 2018, 2021,
-  2029, 2037, 2040. Reproduce: `bin/horoscope -m 2029-03-01` prints a new moon at
-  16 Jan 00:06 CET; the lit fraction is least on 14 Jan at 18:12 CET.
-  Tracked as [issue 6](https://github.com/chew-z/GoHoroscope/issues/6).
+- 2026-12-31 — `-m` prints some new moons 9 to 16 minutes late, and `moonPhase` is wrong
+  when a search starts on a waxing Moon.
+  No printed row is wrong by days since the full-moon fix
+  ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)), but the cause is still there.
+  Started on a waxing Moon, the new-moon walk stops at once
+  and returns the start date minus one day (astro.go:485-505).
+  That still happens in the three months before 1 January that the table hides;
+  with the 13-day window the searches recover before the first printed row.
+  Measured, not guaranteed: no row more than 16 minutes off in the tables for 1971–2068.
+  What still shows: `binarySearch` compares only the ends of its window (utils.go:65-94),
+  so it can settle beside the minimum. 10 of the 759 rows in the tables for 1990–2040
+  have a new moon 9 to 16 minutes late; `bin/horoscope -m 2001-03-01` prints
+  14 Dec 01 22:09 CET where the lit fraction is least at 21:53 CET.
+  Tracked as [issue 6](https://github.com/chew-z/GoHoroscope/issues/6);
+  pull request 8 proposes the fix.
 - 2026-12-31 — Unknown or unset `HOUSE_SYSTEM` silently computes Placidus
   (astro.go:101); unparsable `LATITUDE`/`LONGITUDE` silently become 0 (astro.go:34-35).
 - 2026-12-31 — Every failure exits with status 0: bad date, unknown flag, ephemeris error.
