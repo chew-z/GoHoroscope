@@ -142,27 +142,19 @@ horoscope --moon [date]
 +----------------------+-----+----------------------+-----+
 | New Moon             |     | Full Moon            |     |
 +----------------------+-----+----------------------+-----+
-| 02 Jan 22 18:09 CET  | 🌑  | 17 Jan 22 23:21 CET  | 🌕  |
-| 01 Feb 22 05:33 CET  | 🌑  | 16 Feb 22 16:58 CET  | 🌕  |
-| 02 Mar 22 17:50 CET  | 🌑  | 18 Mar 22 07:44 CET  | 🌕  |
-| 01 Apr 22 06:55 CEST | 🌑  | 16 Apr 22 19:18 CEST | 🌕  |
-| 30 Apr 22 20:43 CEST | 🌑  | 16 May 22 04:13 CEST | 🌕  |
-| 30 May 22 11:12 CEST | 🌑  | 14 Jun 22 11:30 CEST | 🌕  |
-| 29 Jun 22 02:20 CEST | 🌑  | 13 Jul 22 18:18 CEST | 🌕  |
-| 28 Jul 22 17:42 CEST | 🌑  | 12 Aug 22 01:38 CEST | 🌕  |
-| 27 Aug 22 08:36 CEST | 🌑  | 10 Sep 22 10:24 CEST | 🌕  |
-| 25 Sep 22 22:24 CEST | 🌑  | 09 Oct 22 22:24 CEST | 🌕  |
-| 25 Oct 22 11:01 CEST | 🌑  | 08 Nov 22 11:02 CET  | 🌕  |
-| 23 Nov 22 22:42 CET  | 🌑  | 08 Dec 22 03:39 CET  | 🌕  |
-| 23 Dec 22 09:53 CET  | 🌑  | 06 Jan 23 22:45 CET  | 🌕  |
-| 21 Jan 23 20:48 CET  | 🌑  | 05 Feb 23 18:39 CET  | 🌕  |
-| 20 Feb 23 07:26 CET  | 🌑  | 07 Mar 23 13:13 CET  | 🌕  |
-| 21 Mar 23 17:49 CET  | 🌑  | 06 Apr 23 04:54 CEST | 🌕  |
-| 20 Apr 23 04:18 CEST | 🌑  | 05 May 23 17:24 CEST | 🌕  |
-| 19 May 23 15:32 CEST | 🌑  | 04 Jun 23 03:16 CEST | 🌕  |
-| 18 Jun 23 04:09 CEST | 🌑  | 03 Jul 23 11:24 CEST | 🌕  |
-| 17 Jul 23 18:27 CEST | 🌑  | 01 Aug 23 18:41 CEST | 🌕  |
-| 16 Aug 23 10:04 CEST | 🌑  | 31 Aug 23 02:01 CEST | 🌕  |
+| 07 Jan 27 21:56 CET  | 🌑  | 22 Jan 27 13:33 CET  | 🌕  |
+| 06 Feb 27 17:00 CET  | 🌑  | 21 Feb 27 00:13 CET  | 🌕  |
+| 08 Mar 27 10:03 CET  | 🌑  | 22 Mar 27 11:16 CET  | 🌕  |
+| 07 Apr 27 01:26 CEST | 🌑  | 21 Apr 27 00:12 CEST | 🌕  |
+| 06 May 27 12:58 CEST | 🌑  | 20 May 27 13:13 CEST | 🌕  |
+| 04 Jun 27 22:03 CEST | 🌑  | 19 Jun 27 03:17 CEST | 🌕  |
+| 04 Jul 27 05:24 CEST | 🌑  | 18 Jul 27 18:03 CEST | 🌕  |
+| 02 Aug 27 12:07 CEST | 🌑  | 17 Aug 27 09:14 CEST | 🌕  |
+| 31 Aug 27 19:20 CEST | 🌑  | 16 Sep 27 00:31 CEST | 🌕  |
+| 30 Sep 27 04:12 CEST | 🌑  | 15 Oct 27 15:31 CEST | 🌕  |
+| 29 Oct 27 15:36 CEST | 🌑  | 14 Nov 27 04:40 CET  | 🌕  |
+| 28 Nov 27 04:51 CET  | 🌑  | 13 Dec 27 17:36 CET  | 🌕  |
+| 27 Dec 27 21:39 CET  | 🌑  | 12 Jan 28 05:13 CET  | 🌕  |
 +----------------------+-----+----------------------+-----+
 
 ```

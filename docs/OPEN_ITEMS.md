@@ -39,21 +39,6 @@ tags: [open-items]
   Reproduced: `CITY=Invalid/Zone bin/horoscope -h` →
   `panic: time: missing Location in call to Time.In`.
   (Empty `CITY` is fine — `LoadLocation("")` returns UTC.)
-- 2026-12-31 — `-m` prints some new moons 9 to 16 minutes off, and `moonPhase` is wrong
-  when a search starts on a waxing Moon.
-  No printed row is wrong by days since the full-moon fix
-  ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)), but the cause is still there.
-  Started on a waxing Moon, the new-moon walk stops at once
-  and returns the start date minus one day (astro.go:485-505).
-  That still happens in the three months before 1 January that the table hides;
-  with the 13-day window the searches recover before the first printed row.
-  Measured, not guaranteed: no row more than 16 minutes off in the tables for 1971–2068.
-  What still shows: `binarySearch` compares only the ends of its window (utils.go:65-94),
-  so it can settle beside the minimum. 10 of the 759 rows in the tables for 1990–2040
-  have a new moon 9 to 16 minutes off (nine late, one early); `bin/horoscope -m 2001-03-01` prints
-  14 Dec 01 22:09 CET where the lit fraction is least at 21:53 CET.
-  Tracked as [issue 6](https://github.com/chew-z/GoHoroscope/issues/6);
-  pull request 8 proposes the fix.
 - 2026-12-31 — Unknown or unset `HOUSE_SYSTEM` silently computes Placidus
   (astro.go:101); unparsable `LATITUDE`/`LONGITUDE` silently become 0 (astro.go:34-35).
 - 2026-12-31 — Every failure exits with status 0: bad date, unknown flag, ephemeris error.
@@ -67,22 +52,22 @@ Evidence and measurements for the 2026-12-31 entries:
 
 ## Debt
 
-- 2026-12-30 — Ephemeris errors are discarded in scan loops:
-  `Waldo` at astro.go:68, 220, 246-250 and `Phase` at astro.go:482, 491, 496,
-  utils.go:63. A mid-scan failure silently yields zeros instead of an error.
+- 2026-12-30 — Ephemeris errors are discarded in the house lookup and the retrograde scan:
+  `Waldo` at astro.go:68, 226, 252-256.
+  A mid-scan failure silently yields zeros instead of an error.
+  Fix as in the moon search: return the error up to the `Print…` function.
 - 2026-12-30 — Pointer-to-slice API: `Houses` returns `*[]House` (astro.go:76)
-  and `getHouse` takes `*[]House` (astro.go:426). Non-idiomatic; changing it
+  and `getHouse` takes `*[]House` (astro.go:432). Non-idiomatic; changing it
   touches the exported API, so it needs an explicit OK.
-- 2026-12-30 — Debug logging left in `getHouse`'s fallback path (astro.go:449).
+- 2026-12-30 — Debug logging left in `getHouse`'s fallback path (astro.go:455).
 - 2026-12-30 — Unknown CLI flags do nothing silently; there is no fallback
   usage message after the flag dispatch (main.go:30-86).
-- 2026-12-31 — `Waldo` and `Phase` pass Universal Time to `swephgo.Calc` and
-  `swephgo.Pheno`, which expect Terrestrial Time (astro.go:173, 155): positions are
-  about 69 seconds early (Moon 37 arcseconds). `RetroUt` compensates afterwards
-  (astro.go:183), so a switch to `CalcUt`/`PhenoUt` must change both together.
-- 2026-12-31 — Line references into `astro.go` and `utils.go` in this file's
-  2026-12-30 entries and in `ARCHITECTURE.md` are up to 5 lines behind the code;
-  README samples for `-h` and `-m` predate the timezone fix.
-- 2026-12-30 — Dependencies are old: dateparse (2021), goMoonPhase (2021),
+- 2026-12-31 — `Waldo` passes Universal Time to `swephgo.Calc`, which expects
+  Terrestrial Time (astro.go:175): `-h` positions are about 69 seconds early
+  (Moon 37 arcseconds). `RetroUt` compensates afterwards (astro.go:185).
+  Fix: switch `Waldo` to `CalcUt` and drop the `Deltat` correction in `RetroUt`
+  in the same change; `-r` output must not move. `Phase` already uses `PhenoUt`.
+- 2026-12-31 — README sample for `-h` predates the timezone fix.
+- 2026-12-30 — Dependencies are old: dateparse (2021),
   scylladb/termtables (which pulls the apcera fork as an indirect dep).
   `task deps:update` exists; run it deliberately, with the gate after.

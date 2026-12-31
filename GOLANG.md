@@ -49,7 +49,6 @@ Build through the Taskfile, or `go build -o bin/<name> <pkg>` — never into the
 - `github.com/araddon/dateparse` — flexible date parsing for the CLI argument.
 - `github.com/joho/godotenv/autoload` — loads `.env` at startup.
 - `github.com/scylladb/termtables` — terminal table rendering.
-- `github.com/janczer/goMoonPhase` — moon phase names.
 - `github.com/kyokomi/emoji/v2` — emoji for the moon phase table.
 
 ## Project conventions

@@ -3,13 +3,13 @@ package main
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"log"
 	"math"
 	"os"
 	"strconv"
 	"time"
 
-	MoonPhase "github.com/janczer/goMoonPhase"
 	"github.com/kyokomi/emoji/v2"
 	"github.com/mshafiee/swephgo"
 )
@@ -23,11 +23,11 @@ type House struct {
 	Bodies   []int
 }
 
+// Moon is one turning point of the Moon's lit fraction: a new or a full moon.
 type Moon struct {
-	date      time.Time
-	phase     float64
-	phaseName string
-	emoji     string
+	date  time.Time
+	phase float64 // lit fraction of the disc, 0 to 1
+	emoji string
 }
 
 var (
@@ -144,17 +144,19 @@ func Aspect(body1 float64, body2 float64) string {
 }
 
 /*
-What is the phase (ilumination) of a planet?
+What is the phase (illumination) of a planet?
 https://groups.io/g/swisseph/message/7327
+
+when is Universal Time, so this calls swe_pheno_ut. swe_pheno expects
+Terrestrial Time and would answer for a moment about 69 seconds earlier.
 */
 func Phase(when time.Time, planet int) (float64, error) {
 	julianDay := julian(when)
 	iflag := swephgo.SeflgSwieph // use SWISSEPH ephemeris, default
 	attr := make([]float64, 20)
 	serr := make([]byte, 256)
-	if eclflag := swephgo.Pheno(*julianDay, planet, iflag, attr, serr); eclflag == swephgo.Err {
-		log.Printf("Error %d %s", eclflag, string(serr))
-		return 0.0, errors.New(string(serr))
+	if eclflag := swephgo.PhenoUt(*julianDay, planet, iflag, attr, serr); eclflag == swephgo.Err {
+		return 0.0, errors.New(string(bytes.TrimRight(serr, "\x00")))
 	}
 	/*
 		attr[0] = phase angle (Earth-planet-sun)
@@ -467,63 +469,117 @@ func getSign(rad float64) string {
 	return ""
 }
 
-/*
-	 moonPhase() - find nearest New Moon and Full Moona from start
-		1) Find nearest New Moon within 29 days from now
-		2) Find exact time of new moon (up to a minute)
-		3) Jump 13 days
-		4) Find exact time of Full Moon (up to a minute)
-		5) Jump 14 days
-		6) Repeat 2
-*/
-func moonPhase(start time.Time) (*Moon, *Moon) {
-	end := start.AddDate(0, 0, 31) // look ahead up to 1 month and 1 day
-	newMoon := Moon{
-		date:  start,
-		phase: 1.0,
+// moonPhase finds the next new moon after start and the full moon that
+// follows it, from any starting phase.
+func moonPhase(start time.Time) (*Moon, *Moon, error) {
+	newMoon, err := nextMoonExtreme(start, false)
+	if err != nil {
+		return nil, nil, err
 	}
-	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
-		phase, _ := Phase(d, swephgo.SeMoon)
-		if math.Abs(1.0-phase) < math.Abs(1.0-newMoon.phase) {
-			break
+	fullMoon, err := nextMoonExtreme(newMoon.date, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	return newMoon, fullMoon, nil
+}
+
+// nextMoonExtreme finds the first turning point of the Moon's lit fraction
+// after the given moment: the greatest (full moon) or the least (new moon).
+//
+// It walks daily samples until one lies beyond both its neighbors, which
+// brackets a turning point within a day either side, and refines that to the
+// minute. Seeing the light turn is what makes the starting phase irrelevant:
+// a rise alone says nothing when the Moon is already waxing. A turning point
+// at or before the given moment is passed over, so the answer is always the
+// next one.
+func nextMoonExtreme(after time.Time, full bool) (*Moon, error) {
+	const day = 24 * time.Hour
+	// Same-kind turning points are at most 29.9 days apart, and the sample
+	// that brackets one is less than a day from it.
+	const maxDays = 32
+	mid := after.Truncate(time.Minute)
+	prev, err := moonLight(mid.Add(-day))
+	if err != nil {
+		return nil, err
+	}
+	current, err := moonLight(mid)
+	if err != nil {
+		return nil, err
+	}
+	for range maxDays {
+		next, err := moonLight(mid.Add(day))
+		if err != nil {
+			return nil, err
 		}
-		newMoon.date = d
-		newMoon.phase = phase
+		if beyond(current, prev, full) && !beyond(next, current, full) {
+			moon, err := refineMoonExtreme(mid.Add(-day), mid.Add(day), full)
+			if err != nil {
+				return nil, err
+			}
+			if moon.date.After(after) {
+				return moon, nil
+			}
+		}
+		prev, current = current, next
+		mid = mid.Add(day)
 	}
-	start = newMoon.date.Add(time.Hour * -24)
-	end = newMoon.date.Add(time.Hour * 24)
-	ps, _ := Phase(start, swephgo.SeMoon)
-	startMoon := Moon{
-		date:  start,
-		phase: ps,
-	}
-	pe, _ := Phase(end, swephgo.SeMoon)
-	endMoon := Moon{
-		date:  end,
-		phase: pe,
-	}
-	newMoon = binarySearch(startMoon, endMoon, false)
-	mph := MoonPhase.New(newMoon.date)
-	newMoon.phaseName = mph.PhaseName()
-	newMoon.emoji = emoji.Sprintf("%s", moonEmoji(newMoon.phaseName))
+	return nil, fmt.Errorf("no %s within %d days of %s", moonName(full), maxDays, after.UTC().Format("2006-01-02 15:04 MST"))
+}
 
-	// The lit fraction can peak less than 14 days after its minimum.
-	start = newMoon.date.Add(13 * 24 * time.Hour)
-	end = newMoon.date.Add(16 * 24 * time.Hour)
-	ps, _ = Phase(start, swephgo.SeMoon)
-	startMoon = Moon{
-		date:  start,
-		phase: ps,
+// refineMoonExtreme narrows a window holding one turning point to a whole
+// minute. It compares two samples inside the window and drops the outer third
+// beside the worse one; the turning point cannot be there. Comparing the
+// window's ends instead can drop the half that holds it.
+func refineMoonExtreme(lo, hi time.Time, full bool) (*Moon, error) {
+	for lo.Before(hi) {
+		third := (hi.Sub(lo) / 3).Truncate(time.Minute)
+		left, right := lo.Add(third), hi.Add(-third)
+		a, err := moonLight(left)
+		if err != nil {
+			return nil, err
+		}
+		b, err := moonLight(right)
+		if err != nil {
+			return nil, err
+		}
+		if beyond(b, a, full) {
+			lo = left.Add(time.Minute)
+		} else {
+			hi = right.Add(-time.Minute)
+		}
 	}
-	pe, _ = Phase(end, swephgo.SeMoon)
-	endMoon = Moon{
-		date:  end,
-		phase: pe,
+	phase, err := moonLight(lo)
+	if err != nil {
+		return nil, err
 	}
-	fullMoon := binarySearch(startMoon, endMoon, true)
-	mph = MoonPhase.New(fullMoon.date)
-	fullMoon.phaseName = mph.PhaseName()
-	fullMoon.emoji = emoji.Sprintf("%s", moonEmoji(fullMoon.phaseName))
+	return &Moon{
+		date:  lo,
+		phase: phase,
+		emoji: emoji.Sprintf("%s", moonEmoji(moonName(full))),
+	}, nil
+}
 
-	return &newMoon, &fullMoon
+// moonLight is the lit fraction of the Moon's disc.
+func moonLight(when time.Time) (float64, error) {
+	phase, err := Phase(when, swephgo.SeMoon)
+	if err != nil {
+		return 0, fmt.Errorf("moon phase at %s: %w", when.UTC().Format("2006-01-02 15:04 MST"), err)
+	}
+	return phase, nil
+}
+
+// beyond reports whether lit fraction a is further toward the wanted turning
+// point than b: brighter for a full moon, darker for a new one.
+func beyond(a, b float64, full bool) bool {
+	if full {
+		return a > b
+	}
+	return a < b
+}
+
+func moonName(full bool) string {
+	if full {
+		return "Full Moon"
+	}
+	return "New Moon"
 }
