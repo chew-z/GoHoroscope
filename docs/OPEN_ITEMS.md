@@ -39,7 +39,7 @@ tags: [open-items]
   Reproduced: `CITY=Invalid/Zone bin/horoscope -h` →
   `panic: time: missing Location in call to Time.In`.
   (Empty `CITY` is fine — `LoadLocation("")` returns UTC.)
-- 2026-12-31 — `-m` prints some new moons 9 to 16 minutes late, and `moonPhase` is wrong
+- 2026-12-31 — `-m` prints some new moons 9 to 16 minutes off, and `moonPhase` is wrong
   when a search starts on a waxing Moon.
   No printed row is wrong by days since the full-moon fix
   ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)), but the cause is still there.
@@ -50,7 +50,7 @@ tags: [open-items]
   Measured, not guaranteed: no row more than 16 minutes off in the tables for 1971–2068.
   What still shows: `binarySearch` compares only the ends of its window (utils.go:65-94),
   so it can settle beside the minimum. 10 of the 759 rows in the tables for 1990–2040
-  have a new moon 9 to 16 minutes late; `bin/horoscope -m 2001-03-01` prints
+  have a new moon 9 to 16 minutes off (nine late, one early); `bin/horoscope -m 2001-03-01` prints
   14 Dec 01 22:09 CET where the lit fraction is least at 21:53 CET.
   Tracked as [issue 6](https://github.com/chew-z/GoHoroscope/issues/6);
   pull request 8 proposes the fix.
