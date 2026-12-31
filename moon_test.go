@@ -26,7 +26,7 @@ func checkMoonTime(t *testing.T, got, want time.Time) {
 
 func mustMoonPhase(t *testing.T, start time.Time) (*Moon, *Moon) {
 	t.Helper()
-	newMoon, fullMoon, err := moonPhase(start)
+	newMoon, fullMoon, err := moonPhase(start, nextMoonExtreme)
 	if err != nil {
 		t.Fatalf("moonPhase(%s): %v", start, err)
 	}
@@ -140,7 +140,7 @@ func TestNextMoonExtreme_FullMoonFromAnyPhase(t *testing.T) {
 // not build a table from zeros.
 func TestMoonRows_EphemerisError(t *testing.T) {
 	useUTCMoonTable(t)
-	rows, err := moonRows(utc(20000, time.March, 1, 0, 0))
+	rows, err := moonRows(utc(20000, time.March, 1, 0, 0), nextMoonExtreme)
 	if err == nil {
 		t.Fatalf("got %d rows and no error for the year 20000", len(rows))
 	}
@@ -158,11 +158,11 @@ func TestMoonRows_EphemerisError(t *testing.T) {
 // The December lunation ends before 1 January and belongs to the 2028 table only.
 func TestMoonRows_WaxingStart(t *testing.T) {
 	useUTCMoonTable(t)
-	dec, err := moonRows(utc(2028, time.January, 1, 0, 0))
+	dec, err := moonRows(utc(2028, time.January, 1, 0, 0), nextMoonExtreme)
 	if err != nil {
 		t.Fatal(err)
 	}
-	jan, err := moonRows(utc(2029, time.March, 1, 0, 0))
+	jan, err := moonRows(utc(2029, time.March, 1, 0, 0), nextMoonExtreme)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestMoonRows_1990To2040(t *testing.T) {
 			when := utc(year, time.March, 1, 0, 0)
 			start := utc(year, time.January, 1, 0, 0)
 			end := when.AddDate(1, 0, 1)
-			rows, err := moonRows(when)
+			rows, err := moonRows(when, nextMoonExtreme)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -246,5 +246,84 @@ func TestMoonRows_1990To2040(t *testing.T) {
 				prevFull = row.fullMoon
 			}
 		})
+	}
+}
+
+// The almanac search must reproduce published new and full moons: the US
+// Naval Observatory's phases for 2026 and Fred Espenak's AstroPixels table
+// for 2000, all in Universal Time.
+func TestNextSyzygy_PublishedTimes(t *testing.T) {
+	requireEphemeris(t)
+	published := []struct {
+		full bool
+		when time.Time
+	}{
+		{false, utc(2026, time.January, 18, 19, 52)}, {false, utc(2026, time.February, 17, 12, 1)},
+		{false, utc(2026, time.March, 19, 1, 23)}, {false, utc(2026, time.April, 17, 11, 52)},
+		{false, utc(2026, time.May, 16, 20, 1)}, {false, utc(2026, time.June, 15, 2, 54)},
+		{false, utc(2026, time.July, 14, 9, 43)}, {false, utc(2026, time.August, 12, 17, 37)},
+		{false, utc(2026, time.September, 11, 3, 27)}, {false, utc(2026, time.October, 10, 15, 50)},
+		{false, utc(2026, time.November, 9, 7, 2)}, {false, utc(2026, time.December, 9, 0, 52)},
+		{true, utc(2026, time.January, 3, 10, 3)}, {true, utc(2026, time.February, 1, 22, 9)},
+		{true, utc(2026, time.March, 3, 11, 38)}, {true, utc(2026, time.April, 2, 2, 12)},
+		{true, utc(2026, time.May, 1, 17, 23)}, {true, utc(2026, time.May, 31, 8, 45)},
+		{true, utc(2026, time.June, 29, 23, 56)}, {true, utc(2026, time.July, 29, 14, 36)},
+		{true, utc(2026, time.August, 28, 4, 18)}, {true, utc(2026, time.September, 26, 16, 49)},
+		{true, utc(2026, time.October, 26, 4, 12)}, {true, utc(2026, time.November, 24, 14, 53)},
+		{true, utc(2026, time.December, 24, 1, 28)},
+		{false, utc(2000, time.January, 6, 18, 14)}, {true, utc(2000, time.January, 21, 4, 40)},
+		{false, utc(2000, time.February, 5, 13, 3)}, {true, utc(2000, time.February, 19, 16, 27)},
+		{false, utc(2000, time.March, 6, 5, 17)}, {true, utc(2000, time.March, 20, 4, 44)},
+		{false, utc(2000, time.April, 4, 18, 12)}, {true, utc(2000, time.April, 18, 17, 42)},
+		{false, utc(2000, time.May, 4, 4, 12)}, {true, utc(2000, time.May, 18, 7, 34)},
+		{false, utc(2000, time.June, 2, 12, 14)}, {true, utc(2000, time.June, 16, 22, 27)},
+		{false, utc(2000, time.July, 1, 19, 20)}, {true, utc(2000, time.July, 16, 13, 55)},
+		{false, utc(2000, time.July, 31, 2, 25)}, {true, utc(2000, time.August, 15, 5, 13)},
+		{false, utc(2000, time.August, 29, 10, 19)}, {true, utc(2000, time.September, 13, 19, 37)},
+		{false, utc(2000, time.September, 27, 19, 53)}, {true, utc(2000, time.October, 13, 8, 53)},
+		{false, utc(2000, time.October, 27, 7, 58)}, {true, utc(2000, time.November, 11, 21, 15)},
+		{false, utc(2000, time.November, 25, 23, 11)}, {true, utc(2000, time.December, 11, 9, 3)},
+		{false, utc(2000, time.December, 25, 17, 22)},
+	}
+	for _, p := range published {
+		// Start at several phases before the event; the answer must not depend on it.
+		for _, daysBefore := range []int{1, 9, 20, 28} {
+			got, err := nextSyzygy(p.when.AddDate(0, 0, -daysBefore), p.full)
+			if err != nil {
+				t.Fatalf("nextSyzygy %d days before %s: %v", daysBefore, p.when, err)
+			}
+			checkMoonTime(t, got.date, p.when)
+		}
+	}
+}
+
+// Both definitions name the same lunations: the almanac table has one row for
+// every row of the lit-fraction table, never more than 40 minutes away.
+func TestMoonRows_AlmanacMatchesLitFraction(t *testing.T) {
+	requireEphemeris(t)
+	useUTCMoonTable(t)
+	const apart = 40 * time.Minute
+	for year := 1990; year <= 2040; year++ {
+		when := utc(year, time.January, 1, 0, 0)
+		lit, err := moonRows(when, nextMoonExtreme)
+		if err != nil {
+			t.Fatalf("%d: %v", year, err)
+		}
+		almanac, err := moonRows(when, nextSyzygy)
+		if err != nil {
+			t.Fatalf("%d: %v", year, err)
+		}
+		if len(almanac) != len(lit) {
+			t.Errorf("%d: almanac table has %d rows, lit-fraction table %d", year, len(almanac), len(lit))
+			continue
+		}
+		for i := range lit {
+			if d := almanac[i].newMoon.date.Sub(lit[i].newMoon.date).Abs(); d > apart {
+				t.Errorf("%d row %d: new moons %s apart", year, i, d)
+			}
+			if d := almanac[i].fullMoon.date.Sub(lit[i].fullMoon.date).Abs(); d > apart {
+				t.Errorf("%d row %d: full moons %s apart", year, i, d)
+			}
+		}
 	}
 }

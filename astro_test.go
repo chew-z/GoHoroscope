@@ -87,7 +87,9 @@ func TestPrintRetro_NoSpuriousEarlyPlutoRow(t *testing.T) {
 	end := start.AddDate(1, 0, 1)
 
 	var buf bytes.Buffer
-	printRetroTo(&buf, start, end)
+	if err := PrintRetro(&buf, start, end); err != nil {
+		t.Fatalf("PrintRetro: %v", err)
+	}
 
 	out := buf.String()
 	if !strings.Contains(out, "Pluto") {
@@ -128,7 +130,9 @@ func TestPrintRetro_MonotonicProgress(t *testing.T) {
 	end := start.AddDate(1, 0, 1)
 
 	var buf bytes.Buffer
-	printRetroTo(&buf, start, end)
+	if err := PrintRetro(&buf, start, end); err != nil {
+		t.Fatalf("PrintRetro: %v", err)
+	}
 
 	perPlanetLast := map[string]time.Time{}
 	for line := range strings.SplitSeq(buf.String(), "\n") {
@@ -214,7 +218,7 @@ func TestMoonPhase_NewMoonMatchesSolarEclipse(t *testing.T) {
 	}
 	eclMax := jdToUTC(&s[0])
 
-	nm, _, err := moonPhase(start)
+	nm, _, err := moonPhase(start, nextMoonExtreme)
 	if err != nil {
 		t.Fatalf("moonPhase: %v", err)
 	}
@@ -222,5 +226,74 @@ func TestMoonPhase_NewMoonMatchesSolarEclipse(t *testing.T) {
 	if diff < -30*time.Minute || diff > 30*time.Minute {
 		t.Errorf("new moon %s vs eclipse max %s: diff %s, want within ±30m",
 			nm.date.UTC().Format(time.RFC3339), eclMax.Format(time.RFC3339), diff)
+	}
+}
+
+// Waldo takes a civil moment, so it must read the ephemeris in Universal
+// Time. The Moon moves about half an arcsecond a second, so a position read
+// on Terrestrial Time (about 69 seconds apart in 2026) is visibly different.
+func TestWaldo_UsesUniversalTime(t *testing.T) {
+	requireEphemeris(t)
+	when := time.Date(2026, 1, 26, 4, 47, 0, 0, time.UTC)
+	jd := *julian(when)
+	got, err := Waldo(when, swephgo.SeMoon, swephgo.SeflgSwieph)
+	if err != nil {
+		t.Fatalf("Waldo: %v", err)
+	}
+	position := func(tjdEt float64) float64 {
+		t.Helper()
+		x := make([]float64, 6)
+		serr := make([]byte, 256)
+		if rv := swephgo.Calc(tjdEt, swephgo.SeMoon, swephgo.SeflgSwieph, x, serr); rv == swephgo.Err {
+			t.Fatalf("Calc: %s", serr)
+		}
+		return x[0]
+	}
+	const arcsecond = 1.0 / 3600
+	if want := position(jd + swephgo.Deltat(jd)); math.Abs(swephgo.Difdeg2n(got[0], want)) > 0.01*arcsecond {
+		t.Errorf("Moon longitude = %.6f, want %.6f (the position at this Universal Time)", got[0], want)
+	}
+	if early := position(jd); math.Abs(swephgo.Difdeg2n(got[0], early)) < 10*arcsecond {
+		t.Errorf("Moon longitude = %.6f, the position at %.6f read as Terrestrial Time", got[0], jd)
+	}
+}
+
+func TestWaldo_EphemerisError(t *testing.T) {
+	requireEphemeris(t)
+	_, err := Waldo(time.Date(20000, 1, 1, 0, 0, 0, 0, time.UTC), swephgo.SeSun, swephgo.SeflgSwieph)
+	if err == nil {
+		t.Fatal("Waldo for the year 20000 returned no error")
+	}
+	if strings.ContainsRune(err.Error(), 0) || err.Error() == "" {
+		t.Errorf("error text is empty or NUL-padded: %q", err.Error())
+	}
+}
+
+// Mars turns only every 26 months. When it has no station within the two
+// years the search covers, the table must end, not gain a row built from
+// the previous station. These start dates used to print such a row.
+func TestPrintRetro_NoRowWithoutStation(t *testing.T) {
+	requireEphemeris(t)
+	useSettings(t)
+	for _, year := range []int{1971, 1986, 2001, 2018, 2033, 2050, 2065} {
+		start := time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
+		var buf bytes.Buffer
+		if err := PrintRetro(&buf, start, start.AddDate(1, 0, 1)); err != nil {
+			t.Fatalf("%d: %v", year, err)
+		}
+		for line := range strings.Lines(buf.String()) {
+			cells := strings.Split(line, "|")
+			if len(cells) != 5 || strings.TrimSpace(cells[1]) == "Planet" {
+				continue
+			}
+			from, err1 := time.Parse(time.RFC822, strings.TrimSpace(cells[2]))
+			to, err2 := time.Parse(time.RFC822, strings.TrimSpace(cells[3]))
+			if err1 != nil || err2 != nil {
+				t.Fatalf("%d: cannot read row %q", year, line)
+			}
+			if !to.After(from) {
+				t.Errorf("%d: row ends at or before its start: %s", year, strings.TrimSpace(line))
+			}
+		}
 	}
 }

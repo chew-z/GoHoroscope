@@ -32,7 +32,7 @@ func julian(d time.Time) *float64 {
 	// lookup by the zone offset, which made -m lunations 1h (winter) / 2h (summer)
 	// early. Converting here keeps -m, -h and the -e/-r search starts on true UT.
 	u := d.UTC()
-	h := float64(u.Hour()) + float64(u.Minute())/60 + float64(u.Second())/3600
+	h := float64(u.Hour()) + float64(u.Minute())/60 + float64(u.Second())/3600 + float64(u.Nanosecond())/3.6e12
 	jd := swephgo.Julday(u.Year(), int(u.Month()), u.Day(), h, swephgo.SeGregCal)
 	return &jd
 }

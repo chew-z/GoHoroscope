@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"log"
+	"maps"
 	"math"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kyokomi/emoji/v2"
@@ -31,9 +33,9 @@ type Moon struct {
 }
 
 var (
-	lat, _    = strconv.ParseFloat(os.Getenv("LATITUDE"), 64)
-	lon, _    = strconv.ParseFloat(os.Getenv("LONGITUDE"), 64)
-	signNames = []string{"Aries", "Taurus", "Gemini", "Cancer", "Leo",
+	lat, errLat = strconv.ParseFloat(os.Getenv("LATITUDE"), 64)
+	lon, errLon = strconv.ParseFloat(os.Getenv("LONGITUDE"), 64)
+	signNames   = []string{"Aries", "Taurus", "Gemini", "Cancer", "Leo",
 		"Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius",
 		"Pisces"}
 	houseNames = []string{"0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII",
@@ -60,15 +62,29 @@ var (
 	}
 )
 
-/* Bodies() - return longitude of all planets
- */
-func Bodies(when time.Time) []float64 {
+// defaultHouseSystem is used when HOUSE_SYSTEM is not set.
+const defaultHouseSystem = "Placidus"
+
+// noStation is what RetroUt returns when the planet has no station within
+// the two years it scans.
+const noStation = 1
+
+// swissError turns the message buffer of a Swiss Ephemeris call into an error.
+func swissError(serr []byte) error {
+	return errors.New(string(bytes.TrimRight(serr, "\x00")))
+}
+
+// Bodies returns the longitude of every planet, in radians.
+func Bodies(when time.Time) ([]float64, error) {
 	var b []float64
 	for _, ipl := range bodies {
-		x2, _ := Waldo(when, ipl, swephgo.SeflgSwieph+swephgo.SeflgRadians)
+		x2, err := Waldo(when, ipl, swephgo.SeflgSwieph+swephgo.SeflgRadians)
+		if err != nil {
+			return nil, fmt.Errorf("position of %s: %w", getPlanetName(ipl), err)
+		}
 		b = append(b, x2[0])
 	}
-	return b
+	return b, nil
 }
 
 /* Houses() - fill in all houses (sign, position, cusp)
@@ -95,18 +111,26 @@ func Houses(cusps []float64) *[]House {
 	return &houses
 }
 
-/* Cusps() gest cusps and asmc
- */
+// Cusps returns the house cusps and the ascendant and midheaven for a moment
+// and a place. An unknown house system is a mistake in the settings, not
+// Placidus. A system the library cannot compute at this latitude is an error
+// too: the library then falls back to Porphyry, and a table under the wrong
+// name would mislead.
 func Cusps(when time.Time, lat float64, lon float64, housesystem string) ([]float64, []float64, error) {
-	hsys := system[housesystem]
+	hsys, ok := system[housesystem]
+	if !ok {
+		return nil, nil, &usageError{msg: fmt.Sprintf("HOUSE_SYSTEM %q is not one of %s",
+			housesystem, strings.Join(slices.Sorted(maps.Keys(system)), ", "))}
+	}
 	cusps := make([]float64, 13)
 	asmc := make([]float64, 10)
+	cuspSpeed := make([]float64, 13)
+	asmcSpeed := make([]float64, 10)
 	serr := make([]byte, 256)
 	julianDay := julian(when)
 	swephgo.SetTopo(lat, lon, 0)
-	if eclflag := swephgo.Houses(*julianDay, lat, lon, hsys, cusps, asmc); eclflag == swephgo.Err {
-		log.Printf("Error %d %s", eclflag, string(serr))
-		return nil, nil, errors.New(string(serr))
+	if eclflag := swephgo.HousesEx2(*julianDay, 0, lat, lon, hsys, cusps, asmc, cuspSpeed, asmcSpeed, serr); eclflag == swephgo.Err {
+		return nil, nil, fmt.Errorf("%s houses at latitude %.2f: %w", housesystem, lat, swissError(serr))
 	}
 	return cusps, asmc, nil
 }
@@ -156,7 +180,7 @@ func Phase(when time.Time, planet int) (float64, error) {
 	attr := make([]float64, 20)
 	serr := make([]byte, 256)
 	if eclflag := swephgo.PhenoUt(*julianDay, planet, iflag, attr, serr); eclflag == swephgo.Err {
-		return 0.0, errors.New(string(bytes.TrimRight(serr, "\x00")))
+		return 0.0, swissError(serr)
 	}
 	/*
 		attr[0] = phase angle (Earth-planet-sun)
@@ -165,30 +189,25 @@ func Phase(when time.Time, planet int) (float64, error) {
 	return attr[1], nil
 }
 
-/*
-Where is a planet (longitude, latitude, distance, speed in long., speed in lat., and speed in dist.)
-*/
+// Waldo returns where a planet is at the moment when: longitude, latitude,
+// distance, and the speed of each. julian gives Universal Time, so the
+// position comes from CalcUt; Calc would read the same number as Terrestrial
+// Time and return the position about a minute early.
 func Waldo(when time.Time, planet int, iflag int) ([]float64, error) {
 	julianDay := julian(when)
 	x2 := make([]float64, 6)
 	serr := make([]byte, 256)
-	if eclflag := swephgo.Calc(*julianDay, planet, iflag, x2, serr); eclflag == swephgo.Err {
-		return x2, errors.New(string(serr))
+	if eclflag := swephgo.CalcUt(*julianDay, planet, iflag, x2, serr); eclflag == swephgo.Err {
+		return x2, swissError(serr)
 	}
 	return x2, nil
 }
 
+// RetroUt finds the next station of planet ipl after start: the moment its
+// longitude stops and turns. It stores the Julian day in Universal Time in
+// jdx and the direction after the station in idir (1 direct, -1 retrograde).
+// It follows swe_next_direction_change in the Swiss Ephemeris.
 func RetroUt(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[]byte) int {
-	var tx float64
-	rval := Retro(start, ipl, iflag, &tx, idir, serr)
-	if rval >= 0 {
-		*jdx = tx - swephgo.Deltat(tx)
-	}
-	return rval
-}
-
-// int swe_next_direction_change(double jd0, int ipl, int iflag, double *jdx, int *idir, char *serr)
-func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[]byte) int {
 	// x2 := make([]float64, 6)
 	if iflag&swephgo.SeflgRadians != 0 {
 		copy(*serr, "Retro: SeflgRadians is unsupported; use degree-based flags")
@@ -196,7 +215,7 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 	}
 	var tx float64
 	jd_step := 1.0
-	jd0 := *julian(start) // UT, consistent with Waldo→julian below
+	jd0 := *julian(start) // UT, like every sample Waldo takes below
 	start = bod(start)
 
 	// Default (fallback) seed — used if prior-day samples unavailable
@@ -216,15 +235,27 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 		}
 	}
 	end := start.AddDate(2, 0, 1) // look ahead up to 2 years and 1 day
-	var x2 []float64
+	// position is the longitude at a moment of the scan. A failure is kept in
+	// scanErr and ends the search; the samples after it are not used.
+	var scanErr error
+	position := func(when time.Time) float64 {
+		x, err := Waldo(when, ipl, iflag)
+		if err != nil && scanErr == nil {
+			scanErr = err
+		}
+		return x[0]
+	}
 	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
-		// Must use the same UT conversion as Waldo→julian: the scan axis and the
-		// ephemeris samples share one space, so the station vertex lands at TT and
-		// RetroUt's Deltat subtraction yields true UT. An inline local-as-UT Julday
-		// here would desync from julian() and shift every -r row by the zone offset.
+		// The scan axis must use the same conversion as Waldo, julian: both are
+		// then Universal Time and the vertex of the parabola is the station's
+		// UT. An inline local-as-UT Julday here would shift every -r row by
+		// the zone offset.
 		jd := *julian(d)
-		x2, _ = Waldo(d, ipl, iflag)
-		y2 := x2[0]
+		y2 := position(d)
+		if scanErr != nil {
+			copy(*serr, "Retro: ephemeris failure in the scan: "+scanErr.Error())
+			return -1
+		}
 		// get parabola y = ax^2  + bx + c  and derivative y' = 2ax + b
 		d1 := swephgo.Difdeg2n(y1, y0)
 		d2 := swephgo.Difdeg2n(y2, y1)
@@ -249,12 +280,13 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 			t1 := *jdx
 			t0 := t1 - jd_step
 			t2 := t1 + jd_step
-			x2, _ = Waldo(jdToUTC(&t0), ipl, iflag)
-			y0 = x2[0]
-			x2, _ = Waldo(jdToUTC(&t1), ipl, iflag)
-			y1 = x2[0]
-			x2, _ = Waldo(jdToUTC(&t2), ipl, iflag)
-			y2 = x2[0]
+			y0 = position(jdToUTC(&t0))
+			y1 = position(jdToUTC(&t1))
+			y2 = position(jdToUTC(&t2))
+			if scanErr != nil {
+				copy(*serr, "Retro: ephemeris failure in the scan: "+scanErr.Error())
+				return -1
+			}
 			d1 = swephgo.Difdeg2n(y1, y0)
 			d2 = swephgo.Difdeg2n(y2, y1)
 			b = (d1 + d2) / 2
@@ -350,7 +382,7 @@ func Retro(start time.Time, ipl int, iflag int, jdx *float64, idir *int, serr *[
 		return 0
 	}
 
-	return 0
+	return noStation
 }
 
 /* SolarEclipse() find nearest solar eclipse
@@ -366,20 +398,20 @@ func SolarEclipse(when time.Time, ifltype int) ([]float64, error) {
 	tjdStart := *julianDay
 	/* find next eclipse anywhere on Earth */
 	if eclflag = swephgo.SolEclipseWhenGlob(tjdStart, method, ifltype, x2, 0, serr); eclflag == swephgo.Err {
-		return x2, errors.New(string(serr))
+		return x2, swissError(serr)
 	}
 	/* the time of the greatest eclipse has been returned in tret[0];
 	 * now we can find geographical position of the eclipse maximum */
 	tjdStart = x2[0]
 	if eclflag = swephgo.SolEclipseWhere(tjdStart, method, geopos, attr, serr); eclflag == swephgo.Err {
-		return x2, errors.New(string(serr))
+		return x2, swissError(serr)
 	}
 	/* the geographical position of the eclipse maximum is in geopos[0] and geopos[1];
 	 * now we can calculate the four contacts for this place. The start time is chosen
 	 * a day before the maximum eclipse: */
 	tjdStart = x2[0] - 1
 	if eclflag = swephgo.SolEclipseWhenLoc(tjdStart, method, geopos, x2, attr, 0, serr); eclflag == swephgo.Err {
-		return x2, errors.New(string(serr))
+		return x2, swissError(serr)
 	}
 	/* now x2[] contains the following values:
 	 * x2[0] = time of greatest eclipse (Julian day number)
@@ -411,7 +443,7 @@ func LunarEclipse(when time.Time, eclType int) ([]float64, error) {
 	method := swephgo.SeflgSwieph
 	backward := bool2int(false)
 	if eclflag := swephgo.LunEclipseWhen(*julianDay, method, eclType, x2, backward, serr); eclflag == swephgo.Err {
-		return x2, errors.New(string(serr))
+		return x2, swissError(serr)
 	}
 	return x2, nil
 }
@@ -452,7 +484,6 @@ func getHouse(rad float64, houses *[]House) string {
 			return (*houses)[i].Number
 		}
 	}
-	log.Println((*houses)[0].Number)
 	return (*houses)[0].Number
 }
 
@@ -469,14 +500,19 @@ func getSign(rad float64) string {
 	return ""
 }
 
+// moonFinder finds the next new moon (full false) or full moon (full true)
+// after a moment. The event has two definitions: nextMoonExtreme times it by
+// the lit fraction of the disc, nextSyzygy by longitude as almanacs do.
+type moonFinder func(after time.Time, full bool) (*Moon, error)
+
 // moonPhase finds the next new moon after start and the full moon that
 // follows it, from any starting phase.
-func moonPhase(start time.Time) (*Moon, *Moon, error) {
-	newMoon, err := nextMoonExtreme(start, false)
+func moonPhase(start time.Time, find moonFinder) (*Moon, *Moon, error) {
+	newMoon, err := find(start, false)
 	if err != nil {
 		return nil, nil, err
 	}
-	fullMoon, err := nextMoonExtreme(newMoon.date, true)
+	fullMoon, err := find(newMoon.date, true)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -557,6 +593,92 @@ func refineMoonExtreme(lo, hi time.Time, full bool) (*Moon, error) {
 		phase: phase,
 		emoji: emoji.Sprintf("%s", moonEmoji(moonName(full))),
 	}, nil
+}
+
+// nextSyzygy finds the next new or full moon after the given moment as
+// almanacs define it: the Moon's apparent geocentric ecliptic longitude equals
+// the Sun's (new moon) or lies opposite it (full moon). The time is rounded
+// to the nearest minute, as published times are.
+//
+// The Moon gains 11 to 15 degrees a day on the Sun, so its lead over the
+// event, read between -180 and 180 degrees, rises steadily and passes zero
+// once per lunation. Daily samples find the day on which the lead turns from
+// negative to positive; halving that day finds the second. Where the lead
+// wraps from 180 to -180 the sign turns the other way, so the opposite event
+// is never taken for the wanted one.
+func nextSyzygy(after time.Time, full bool) (*Moon, error) {
+	const day = 24 * time.Hour
+	const maxDays = 32 // same-kind events are at most 29.9 days apart
+	lo := after
+	behind, err := moonLead(lo, full)
+	if err != nil {
+		return nil, err
+	}
+	for range maxDays {
+		hi := lo.Add(day)
+		ahead, err := moonLead(hi, full)
+		if err != nil {
+			return nil, err
+		}
+		if behind < 0 && ahead >= 0 {
+			moon, err := refineSyzygy(lo, hi, full)
+			if err != nil {
+				return nil, err
+			}
+			// Rounding to the minute can land on the given moment itself.
+			if moon.date.After(after) {
+				return moon, nil
+			}
+		}
+		lo, behind = hi, ahead
+	}
+	return nil, fmt.Errorf("no %s within %d days of %s", moonName(full), maxDays, after.UTC().Format("2006-01-02 15:04 MST"))
+}
+
+// refineSyzygy narrows a window in which the Moon's lead turns positive to
+// a tenth of a second and rounds that to the minute.
+func refineSyzygy(lo, hi time.Time, full bool) (*Moon, error) {
+	for hi.Sub(lo) > 100*time.Millisecond {
+		mid := lo.Add(hi.Sub(lo) / 2)
+		lead, err := moonLead(mid, full)
+		if err != nil {
+			return nil, err
+		}
+		if lead < 0 {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	date := hi.Round(time.Minute)
+	phase, err := moonLight(date)
+	if err != nil {
+		return nil, err
+	}
+	return &Moon{
+		date:  date,
+		phase: phase,
+		emoji: emoji.Sprintf("%s", moonEmoji(moonName(full))),
+	}, nil
+}
+
+// moonLead is how far the Moon is past the new moon (or, with full, past the
+// full moon) in degrees of ecliptic longitude, from -180 to 180.
+func moonLead(when time.Time, full bool) (float64, error) {
+	at := when.UTC().Format("2006-01-02 15:04 MST")
+	sun, err := Waldo(when, swephgo.SeSun, swephgo.SeflgSwieph)
+	if err != nil {
+		return 0, fmt.Errorf("sun position at %s: %w", at, err)
+	}
+	moon, err := Waldo(when, swephgo.SeMoon, swephgo.SeflgSwieph)
+	if err != nil {
+		return 0, fmt.Errorf("moon position at %s: %w", at, err)
+	}
+	event := 0.0
+	if full {
+		event = 180
+	}
+	return swephgo.Difdeg2n(moon[0]-sun[0], event), nil
 }
 
 // moonLight is the lit fraction of the Moon's disc.
