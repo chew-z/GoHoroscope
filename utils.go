@@ -37,10 +37,10 @@ func julian(d time.Time) *float64 {
 	return &jd
 }
 
-/* Beginning of the Day */
+/* Beginning of the Day: midnight in CITY of the day t falls on there */
 func bod(t time.Time) time.Time {
-	year, month, day := t.Date()
-	return time.Date(year, month, day, 0, 0, 0, 0, time.Local)
+	year, month, day := t.In(location).Date()
+	return time.Date(year, month, day, 0, 0, 0, 0, location)
 }
 
 func smallestSignedAngleBetween(x float64, y float64) float64 {

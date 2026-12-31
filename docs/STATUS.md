@@ -22,7 +22,7 @@ tags: [status]
 ## Health
 
 - `task check` passes: gofmt clean, `go vet` clean, golangci-lint 0 issues,
-  all 4 retrograde tests pass (they run because `SWISSPATH` is set in the shell;
+  all 7 tests pass (the 5 that need the ephemeris run because `SWISSPATH` is set in the shell;
   they skip without it).
 - Test binaries load `libswe.so` through a gitignored symlink at the repo root,
   created by the `libswe:link` task that `test`, `test:short` and `cover` depend on.
@@ -36,6 +36,14 @@ tags: [status]
 
 ## Recent changes
 
+- 2026-12-31 — The date argument, the default date and the start of day are now reckoned in `CITY`,
+  not in the machine's timezone
+  ([issue 7](https://github.com/chew-z/GoHoroscope/issues/7)).
+  `main` parses with `dateparse.ParseIn(…, location)` and takes `time.Now()` in `location`;
+  `bod` returns midnight in `location`. Output is unchanged when the machine's zone equals `CITY`.
+  One test added (`utils_test.go`); `task check` green.
+- 2026-12-31 — Project review. `-m` reports least and greatest lit fraction by choice
+  (recorded in ARCHITECTURE.md); two `-m` defects and several smaller ones are in OPEN_ITEMS.md.
 - 2026-12-30 — Fixed the `-m` timezone bug: `julian()` (utils.go) fed local
   wall-clock fields to `swephgo.Julday`, which expects UT, so lunations printed
   1 h (CET) / 2 h (CEST) early. Now converts to UTC first. `-m`'s 12 Aug 2026

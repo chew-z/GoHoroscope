@@ -24,8 +24,8 @@ The HTTP/chart sibling lives in a separate repository,
 A flat `package main` at the repository root, three source files:
 
 - `main.go` — CLI entry and output.
-  Parses `horoscope -r|-e|-h|-m [date]` (main.go:31-84),
-  dates via `dateparse.ParseLocal`, and renders `termtables` tables
+  Parses `horoscope -r|-e|-h|-m [date]` (main.go:30-86),
+  dates via `dateparse.ParseIn` in the `CITY` zone, and renders `termtables` tables
   in `PrintHoroscope`, `printRetroTo`, `PrintEclipse`, `PrintMoons`.
 - `astro.go` — Swiss Ephemeris wrappers and domain logic:
   `Bodies`, `Houses`, `Cusps`, `Aspect`, `Phase`, `Waldo` (planet position),
@@ -36,9 +36,26 @@ A flat `package main` at the repository root, three source files:
   angle helpers, `binarySearch` for exact moon-phase times, `moonEmoji`.
 - `astro_test.go` — retrograde regression tests;
   they skip when `SWISSPATH` is unset (astro_test.go:13-18).
+- `utils_test.go` — `bod` returns midnight in `CITY`; needs no ephemeris.
 
 All ephemeris math goes through `github.com/mshafiee/swephgo`,
 a cgo wrapper around the Swiss Ephemeris C library (`libswe`).
+
+## Which event `-m` reports
+
+`-m` prints the moment the Moon's lit fraction is least (new moon) and greatest (full moon).
+`moonPhase` searches the illuminated fraction that `Phase` returns, with `binarySearch`.
+This is a choice, not an approximation of something else.
+
+Almanacs define the same two events differently:
+as the moment the Moon's ecliptic longitude equals the Sun's, or differs from it by 180°.
+The two definitions give different times, and the gap depends on the Moon's latitude:
+up to about 35 minutes either way over 1990–2040.
+So `-m` times are not expected to match a published moon calendar to the minute.
+A solar or lunar eclipse maximum is close to the lit-fraction moment, which is why `-m` and `-e` agree.
+
+Only the lit-fraction definition is implemented.
+Offering the almanac definition as a second mode is open; see [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 ## Data flow
 
@@ -49,7 +66,7 @@ which converts the date to a Julian day (`julian`, utils.go:29-33),
 calls swephgo, converts results back to `time.Time`
 (`jdToUTC`, utils.go:12-22), and prints a table to stdout.
 `printRetroTo` takes an `io.Writer` so tests can capture its output
-(main.go:133).
+(main.go:135).
 
 ## Data model
 

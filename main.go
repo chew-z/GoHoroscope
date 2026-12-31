@@ -27,16 +27,18 @@ func init() {
 }
 
 func main() {
-	now := time.Now()
 	if len(os.Args) < 2 {
 		fmt.Println("Usage horoscope -r|-e|-h|-m [date]")
 		return
 	}
+	// Dates are read and reckoned in CITY, the zone the output is printed in,
+	// not in the zone of the machine the program happens to run on.
+	now := time.Now().In(location)
 	if os.Args[1] == "-r" || os.Args[1] == "--retrograde" {
 		if len(os.Args) < 3 {
 			PrintRetro(now, now.AddDate(1, 0, 1))
 		} else {
-			when, err := dateparse.ParseLocal(os.Args[2])
+			when, err := dateparse.ParseIn(os.Args[2], location)
 			if err != nil {
 				log.Println(err.Error())
 				return
@@ -49,7 +51,7 @@ func main() {
 		if len(os.Args) < 3 {
 			PrintEclipse(now, now.AddDate(1, 0, 1))
 		} else {
-			when, err := dateparse.ParseLocal(os.Args[2])
+			when, err := dateparse.ParseIn(os.Args[2], location)
 			if err != nil {
 				log.Println(err.Error())
 				return
@@ -62,7 +64,7 @@ func main() {
 		if len(os.Args) < 3 {
 			PrintHoroscope(now, houseSystem) // lat, lon is given implicite in .env
 		} else {
-			when, err := dateparse.ParseLocal(os.Args[2])
+			when, err := dateparse.ParseIn(os.Args[2], location)
 			if err != nil {
 				log.Println(err.Error())
 				return
@@ -74,7 +76,7 @@ func main() {
 		if len(os.Args) < 3 {
 			PrintMoons(now) // lat, lon is given implicite in .env
 		} else {
-			when, err := dateparse.ParseLocal(os.Args[2])
+			when, err := dateparse.ParseIn(os.Args[2], location)
 			if err != nil {
 				log.Println(err.Error())
 				return
