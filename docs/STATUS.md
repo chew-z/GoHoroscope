@@ -40,8 +40,9 @@ tags: [status]
   ([issue 6](https://github.com/chew-z/GoHoroscope/issues/6)).
   It brackets the turning point of the lit fraction from any starting phase,
   then narrows it to the minute from samples inside the bracket.
-  `Phase` now asks the ephemeris in Universal Time, so every `-m` time is one or two minutes
-  earlier than before; the new moons that were up to 17 minutes off are right.
+  `Phase` now asks the ephemeris in Universal Time, which moves the moment about a minute earlier
+  (69 seconds in 2026; 42 in 1971): most printed times drop by one minute, some by none or two.
+  The new moons that were up to 17 minutes off are right.
   An ephemeris failure prints a message, not a table of garbage rows.
   The `goMoonPhase` dependency is gone.
   Checked against a minute-by-minute sampling of the lit fraction:

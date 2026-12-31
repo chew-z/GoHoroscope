@@ -30,7 +30,7 @@ A flat `package main` at the repository root, three source files:
 - `astro.go` — Swiss Ephemeris wrappers and domain logic:
   `Bodies`, `Houses`, `Cusps`, `Aspect`, `Phase`, `Waldo` (planet position),
   `Retro`/`RetroUt` (station finding by parabolic fit plus bisection
-  and velocity probes, astro.go:179-352), `SolarEclipse`, `LunarEclipse`,
+  and velocity probes, astro.go:181-354), `SolarEclipse`, `LunarEclipse`,
   the moon search (`moonPhase`, `nextMoonExtreme`, `refineMoonExtreme`, astro.go:474-561),
   and the sign/house/planet-name lookups.
 - `utils.go` — Julian-day conversions (`jdToUTC`, `jdToLocal`, `julian`),

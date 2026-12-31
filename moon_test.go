@@ -144,12 +144,17 @@ func TestMoonRows_EphemerisError(t *testing.T) {
 	if err == nil {
 		t.Fatalf("got %d rows and no error for the year 20000", len(rows))
 	}
+	// The message must come from the ephemeris, not from a search that ran on zeros.
+	if !strings.Contains(err.Error(), "moon phase at") {
+		t.Errorf("error does not name the failed ephemeris call: %q", err.Error())
+	}
 	if strings.ContainsRune(err.Error(), 0) {
 		t.Errorf("error text carries NUL padding: %q", err.Error())
 	}
 }
 
-// The Moon is waxing on 1 December 2028, where the 2029 table starts its search.
+// The 2029 table starts its search on 2 December 2028, two hours before a full
+// moon: the Moon is still waxing, the case the old search got wrong.
 // The December lunation ends before 1 January and belongs to the 2028 table only.
 func TestMoonRows_WaxingStart(t *testing.T) {
 	useUTCMoonTable(t)
