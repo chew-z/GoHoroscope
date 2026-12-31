@@ -21,8 +21,9 @@ tags: [status]
 
 ## Health
 
-- Go checks run directly on Linux: gofmt clean, `go vet` clean, golangci-lint 0 issues,
-  all 11 tests pass with `SWISSPATH` set. The 9 ephemeris tests skip without it.
+- `task check` passes: gofmt clean, `go vet` clean, golangci-lint 0 issues,
+  all 11 tests pass (the 9 that need the ephemeris run because `SWISSPATH` is set in the shell;
+  they skip without it).
 - Test binaries load `libswe.so` through a gitignored symlink at the repo root,
   created by the `libswe:link` task that `test`, `test:short` and `cover` depend on.
 - `task build` produces `bin/horoscope` with the libswe load path rewritten to
