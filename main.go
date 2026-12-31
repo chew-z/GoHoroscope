@@ -214,19 +214,34 @@ func PrintEclipse(start time.Time, end time.Time) {
 	fmt.Println(table2.Render())
 }
 
-func PrintMoons(when time.Time) {
+type lunation struct {
+	newMoon, fullMoon *Moon
+}
 
+func moonRows(when time.Time) []lunation {
 	start := time.Date(when.Year(), time.January, 1, 0, 0, 0, 0, location)
-	end := when.AddDate(1, 0, 1) // look ahead up to 1 year and 1 day
-	table1 := termtables.CreateTable()
-	table1.AddHeaders("New Moon", "", "Full Moon", "")
-
-	for d := start.AddDate(0, -3, 0); !d.After(end); {
+	end := when.AddDate(1, 0, 1)
+	var rows []lunation
+	for d := start.AddDate(0, -3, 0); d.Before(end); {
 		newMoon, fullMoon := moonPhase(d)
-		if newMoon.date.After(start) || fullMoon.date.After(start) {
-			table1.AddRow(newMoon.date.Format(time.RFC822), newMoon.emoji, fullMoon.date.Format(time.RFC822), fullMoon.emoji)
+		if newMoon == nil || newMoon.date.After(end) {
+			break
 		}
-		d = fullMoon.date.AddDate(0, 0, 14)
+		if fullMoon.date.After(start) {
+			rows = append(rows, lunation{newMoon, fullMoon})
+		}
+		// Starting at full moon cannot skip the next minimum.
+		d = fullMoon.date
 	}
-	fmt.Println(table1.Render())
+	return rows
+}
+
+func PrintMoons(when time.Time) {
+	table := termtables.CreateTable()
+	table.AddHeaders("New Moon", "", "Full Moon", "")
+	for _, row := range moonRows(when) {
+		table.AddRow(row.newMoon.date.Format(time.RFC822), row.newMoon.emoji,
+			row.fullMoon.date.Format(time.RFC822), row.fullMoon.emoji)
+	}
+	fmt.Println(table.Render())
 }

@@ -467,63 +467,53 @@ func getSign(rad float64) string {
 	return ""
 }
 
-/*
-	 moonPhase() - find nearest New Moon and Full Moona from start
-		1) Find nearest New Moon within 29 days from now
-		2) Find exact time of new moon (up to a minute)
-		3) Jump 13 days
-		4) Find exact time of Full Moon (up to a minute)
-		5) Jump 14 days
-		6) Repeat 2
-*/
+// moonPhase finds the next minimum of the lit fraction after start and the
+// following maximum. Sample both sides of start so even a minimum just ahead
+// of it is bracketed. A rise alone is not enough: we may start waxing.
 func moonPhase(start time.Time) (*Moon, *Moon) {
-	end := start.AddDate(0, 0, 31) // look ahead up to 1 month and 1 day
-	newMoon := Moon{
-		date:  start,
-		phase: 1.0,
-	}
-	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
-		phase, _ := Phase(d, swephgo.SeMoon)
-		if math.Abs(1.0-phase) < math.Abs(1.0-newMoon.phase) {
-			break
+	const day = 24 * time.Hour
+	mid := start.Truncate(time.Minute)
+	prev, current := moonLight(mid.Add(-day)), moonLight(mid)
+	for range 31 { // a synodic month is less than 30 days
+		next := moonLight(mid.Add(day))
+		if prev > current && current <= next {
+			newMoon := moonExtreme(mid.Add(-day), mid.Add(day), false)
+			if newMoon.date.After(start) {
+				// The lit fraction can peak less than 14 days after its minimum.
+				fullMoon := moonExtreme(newMoon.date.Add(13*day), newMoon.date.Add(16*day), true)
+				return newMoon, fullMoon
+			}
 		}
-		newMoon.date = d
-		newMoon.phase = phase
+		prev, current = current, next
+		mid = mid.Add(day)
 	}
-	start = newMoon.date.Add(time.Hour * -24)
-	end = newMoon.date.Add(time.Hour * 24)
-	ps, _ := Phase(start, swephgo.SeMoon)
-	startMoon := Moon{
-		date:  start,
-		phase: ps,
-	}
-	pe, _ := Phase(end, swephgo.SeMoon)
-	endMoon := Moon{
-		date:  end,
-		phase: pe,
-	}
-	newMoon = binarySearch(startMoon, endMoon, false)
-	mph := MoonPhase.New(newMoon.date)
-	newMoon.phaseName = mph.PhaseName()
-	newMoon.emoji = emoji.Sprintf("%s", moonEmoji(newMoon.phaseName))
+	return nil, nil
+}
 
-	// The lit fraction can peak less than 14 days after its minimum.
-	start = newMoon.date.Add(13 * 24 * time.Hour)
-	end = newMoon.date.Add(16 * 24 * time.Hour)
-	ps, _ = Phase(start, swephgo.SeMoon)
-	startMoon = Moon{
-		date:  start,
-		phase: ps,
-	}
-	pe, _ = Phase(end, swephgo.SeMoon)
-	endMoon = Moon{
-		date:  end,
-		phase: pe,
-	}
-	fullMoon := binarySearch(startMoon, endMoon, true)
-	mph = MoonPhase.New(fullMoon.date)
-	fullMoon.phaseName = mph.PhaseName()
-	fullMoon.emoji = emoji.Sprintf("%s", moonEmoji(fullMoon.phaseName))
+func moonLight(when time.Time) float64 {
+	phase, _ := Phase(when, swephgo.SeMoon)
+	return phase
+}
 
-	return &newMoon, &fullMoon
+// moonExtreme searches a window containing one turning point, on whole minutes.
+// Compare the inner thirds: only the part beyond the worse sample can be
+// discarded. Comparing the endpoints and dropping half can lose the extreme.
+func moonExtreme(lo, hi time.Time, full bool) *Moon {
+	for lo.Before(hi) {
+		third := (hi.Sub(lo) / 3).Truncate(time.Minute)
+		left, right := lo.Add(third), hi.Add(-third)
+		a, b := moonLight(left), moonLight(right)
+		if (full && a < b) || (!full && a > b) {
+			lo = left.Add(time.Minute)
+		} else {
+			hi = right.Add(-time.Minute)
+		}
+	}
+	name := MoonPhase.New(lo).PhaseName()
+	return &Moon{
+		date:      lo,
+		phase:     moonLight(lo),
+		phaseName: name,
+		emoji:     emoji.Sprintf("%s", moonEmoji(name)),
+	}
 }

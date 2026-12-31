@@ -21,9 +21,8 @@ tags: [status]
 
 ## Health
 
-- `task check` passes: gofmt clean, `go vet` clean, golangci-lint 0 issues,
-  all 8 tests pass (the 6 that need the ephemeris run because `SWISSPATH` is set in the shell;
-  they skip without it).
+- Go checks run directly on Linux: gofmt clean, `go vet` clean, golangci-lint 0 issues,
+  all 11 tests pass with `SWISSPATH` set. The 9 ephemeris tests skip without it.
 - Test binaries load `libswe.so` through a gitignored symlink at the repo root,
   created by the `libswe:link` task that `test`, `test:short` and `cover` depend on.
 - `task build` produces `bin/horoscope` with the libswe load path rewritten to
@@ -36,6 +35,11 @@ tags: [status]
 
 ## Recent changes
 
+- 2026-12-31 — `-m` finds the next new moon even when the Moon is waxing
+  ([issue 6](https://github.com/chew-z/GoHoroscope/issues/6)). It brackets a
+  minimum before refining it, compares interior samples for both events and
+  starts the next search at full moon. Tests check the opening rows of 2029
+  and the timing, continuity and bounds of the 1990–2040 tables.
 - 2026-12-31 — `-m` now looks for the full moon 13–16 days after the new moon
   ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)). The old 14-day
   lower bound missed early peaks, including 20 April 2027 at 22:13 UTC.
@@ -46,7 +50,7 @@ tags: [status]
   `bod` returns midnight in `location`. Output is unchanged when the machine's zone equals `CITY`.
   One test added (`utils_test.go`); `task check` green.
 - 2026-12-31 — Project review. `-m` reports least and greatest lit fraction by choice
-  (recorded in ARCHITECTURE.md); two `-m` defects and several smaller ones are in OPEN_ITEMS.md.
+  (recorded in ARCHITECTURE.md); the two `-m` defects found then are fixed above.
 - 2026-12-30 — Fixed the `-m` timezone bug: `julian()` (utils.go) fed local
   wall-clock fields to `swephgo.Julday`, which expects UT, so lunations printed
   1 h (CET) / 2 h (CEST) early. Now converts to UTC first. `-m`'s 12 Aug 2026

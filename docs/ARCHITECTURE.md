@@ -1,6 +1,6 @@
 ---
 title: GoHoroscope architecture
-date: 2026-12-30
+date: 2026-12-31
 status: active
 tags: [architecture]
 ---
@@ -30,12 +30,13 @@ A flat `package main` at the repository root, three source files:
 - `astro.go` — Swiss Ephemeris wrappers and domain logic:
   `Bodies`, `Houses`, `Cusps`, `Aspect`, `Phase`, `Waldo` (planet position),
   `Retro`/`RetroUt` (station finding by parabolic fit plus bisection
-  and velocity probes, astro.go:189-348), `SolarEclipse`, `LunarEclipse`,
-  `moonPhase` (astro.go:475-524), and the sign/house/planet-name lookups.
+  and velocity probes, astro.go:179-352), `SolarEclipse`, `LunarEclipse`,
+  `moonPhase` and `moonExtreme` (astro.go:470-519), and the sign/house/planet-name lookups.
 - `utils.go` — Julian-day conversions (`jdToUTC`, `jdToLocal`, `julian`),
-  angle helpers, `binarySearch` for exact moon-phase times, `moonEmoji`.
-- `astro_test.go` — retrograde regression tests;
-  they skip when `SWISSPATH` is unset (astro_test.go:13-18).
+  angle helpers, `moonEmoji`.
+- `astro_test.go` — retrograde, Julian day and eclipse regression tests.
+- `moon_test.go` — moon search and table tests, including a 1990–2040 sweep.
+  Ephemeris tests skip when `SWISSPATH` is unset (astro_test.go:14-19).
 - `utils_test.go` — `bod` returns midnight in `CITY`; needs no ephemeris.
 
 All ephemeris math goes through `github.com/mshafiee/swephgo`,
@@ -44,8 +45,17 @@ a cgo wrapper around the Swiss Ephemeris C library (`libswe`).
 ## Which event `-m` reports
 
 `-m` prints the moment the Moon's lit fraction is least (new moon) and greatest (full moon).
-`moonPhase` searches the illuminated fraction that `Phase` returns, with `binarySearch`.
 This is a choice, not an approximation of something else.
+
+`moonPhase` looks for a daily sample of `Phase` lower than its neighbors,
+then keeps the first refined minimum after the search start. The next maximum
+falls 13–16 days after that minimum. For both events `moonExtreme` compares
+samples at the inner thirds of the window to narrow it to a single minute.
+
+`moonRows` (main.go:221-237) starts on 1 October of the previous year and
+resumes each search at the preceding full moon. It keeps whole pairs from the
+first full moon after 1 January through the last new moon no later than one
+year and one day after the requested date.
 
 Almanacs define the same two events differently:
 as the moment the Moon's ecliptic longitude equals the Sun's, or differs from it by 180°.
@@ -62,7 +72,7 @@ Offering the almanac definition as a second mode is open; see [OPEN_ITEMS.md](OP
 `main` reads configuration from the environment at startup
 (`init`, main.go:24-27: timezone and ephemeris path),
 dispatches on the flag to a `Print*` function,
-which converts the date to a Julian day (`julian`, utils.go:29-33),
+which converts the date to a Julian day (`julian`, utils.go:29-38),
 calls swephgo, converts results back to `time.Time`
 (`jdToUTC`, utils.go:12-22), and prints a table to stdout.
 `printRetroTo` takes an `io.Writer` so tests can capture its output
