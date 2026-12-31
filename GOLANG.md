@@ -45,7 +45,8 @@ Build through the Taskfile, or `go build -o bin/<name> <pkg>` — never into the
 ## Stack
 
 - `github.com/mshafiee/swephgo` — cgo wrapper around the Swiss Ephemeris C
-  library; all astronomical computation goes through it. Requires `libswe`.
+  library; all astronomical computation goes through it. Requires `libswe`
+  (Swiss Ephemeris 3.02.00; `docs/STATUS.md` says how it is built).
 - `github.com/araddon/dateparse` — flexible date parsing for the CLI argument.
 - `github.com/joho/godotenv/autoload` — loads `.env` at startup.
 - `github.com/scylladb/termtables` — terminal table rendering.
@@ -63,8 +64,11 @@ Build through the Taskfile, or `go build -o bin/<name> <pkg>` — never into the
 - Configuration is environment-only (`CITY`, `LATITUDE`, `LONGITUDE`,
   `HOUSE_SYSTEM`, `SWISSPATH`), read once at startup; `.env` follows
   `.env.example` (dotenv `KEY=value` format, not YAML).
-- Errors in the CLI are printed with `log` and the command returns;
-  there is no `log.Fatal`. Existing scan loops discard some ephemeris errors —
-  that is recorded debt in `docs/OPEN_ITEMS.md`, not a pattern to copy.
+- Errors travel up as values: every `Print*` function returns an error,
+  `run` in `main.go` prints it to standard error and returns the exit status
+  (0 success, 1 failed computation, 2 wrong command line or setting; a `usageError` marks the last).
+  Nothing calls `log`, and nothing exits except `main`.
+  Compute before printing, so a failed command prints no partial table.
+  Never discard an ephemeris error: a discarded one once printed eclipse rows dated year 4294962583.
 - Ephemeris tests skip when `SWISSPATH` is unset (`requireEphemeris`);
   keep that guard on any new test that needs ephemeris data.

@@ -16,9 +16,12 @@ For an HTTP server with charts check [GoHoroscopeChart](https://github.com/chew-
 ```
 
 This project is using Swiss Ephemeris with [swephgo](https://github.com/mshafiee/swephgo) as a wrapper.
-You will also need the Swiss Ephemeris library and ephemeris files.
+You will also need the Swiss Ephemeris library.
+The project is built and tested with version 3.02.00,
+which has the ephemeris for the years 1200 to 2400 built in.
 
-Download the [Swiss Ephemeris Library](https://www.astro.com/ftp/swisseph/).
+Get the source from the [Swiss Ephemeris 3 repository](https://github.com/aloistr/swisseph3).
+On macOS the makefile cannot link the shared library; [docs/STATUS.md](docs/STATUS.md) has the command.
 After compiling the library, copy the libswe.so file to /usr/local/lib/
 
 ```sh
@@ -28,11 +31,11 @@ cp libswe.so /usr/local/lib/
 The build needs Go 1.27, [Task](https://taskfile.dev) and cgo.
 Set `LIBSWE_LIBDIR` in `Taskfile.yml` to the folder that holds `libswe.so`; the linker looks there.
 
-[Download some ephemeris files](https://www.astro.com/ftp/swisseph/ephe/) and put them in a designated folder.
-_sepl_18.se1_ is a good place to start.
+Dates outside 1200 to 2400 need the `sepl*.se3` files from the `ephe` folder of that repository,
+in the folder `SWISSPATH` names.
 
 Finally you will need some shell variables
-(timezone, geographical position, location of Swiss Ephemeris files on your system)
+(timezone, geographical position, and optionally `SWISSPATH`, the folder with ephemeris files)
 
 ```sh
 export CITY="Europe/London"
@@ -48,7 +51,12 @@ or put variables in `.env` file looking like `.env.example`
 
 Each command takes an optional date; without one it uses the current time.
 Dates are read, and times printed, in the `CITY` timezone.
-The short forms are `-h`, `-e`, `-r` and `-m`.
+The short forms are `-h`, `-e`, `-r`, `-m` and `-a`.
+A date with a time in it must be quoted.
+
+The exit status is 0 on success, 1 when a computation fails (a date outside the ephemeris, for example)
+and 2 when the command line or a setting is wrong.
+On a failure the reason goes to standard error and no table is printed.
 
 The samples below were made with the settings above for `"2027-01-01 12:00"`.
 
@@ -82,7 +90,7 @@ Ascendant: 25.02 MC: 279.92, House system: Placidus
 |         |          |       |           | Conjunction Mercury in Capricorn |
 |         |          |       |           | Trine Mars in Virgo              |
 |         |          |       |           | Square Saturn in Aries           |
-| Moon    | 210.90   | VII   | Scorpio   |
+| Moon    | 210.91   | VII   | Scorpio   |
 |         |          |       |           | Quincunx Uranus in Gemini        |
 |         |          |       |           | Quincunx Neptune in Aries        |
 |         |          |       |           | Square Pluto in Aquarius         |
@@ -142,12 +150,12 @@ horoscope --retrograde [date]
 | Mercury | 10 Jun 27 19:15 BST | 04 Jul 27 20:39 BST |
 | Mercury | 07 Oct 27 15:37 BST | 28 Oct 27 15:11 BST |
 | Mars    | 10 Jan 27 12:59 GMT | 01 Apr 27 15:08 BST |
-| Jupiter | 01 Jan 27 00:00 GMT | 13 Apr 27 03:11 BST |
+| Jupiter | 01 Jan 27 12:00 GMT | 13 Apr 27 03:11 BST |
 | Saturn  | 09 Aug 27 19:06 BST | 24 Dec 27 02:47 GMT |
-| Uranus  | 01 Jan 27 00:00 GMT | 08 Feb 27 12:30 GMT |
+| Uranus  | 01 Jan 27 12:00 GMT | 08 Feb 27 12:30 GMT |
 | Uranus  | 15 Sep 27 10:09 BST | 12 Feb 28 23:49 GMT |
 | Neptune | 09 Jul 27 23:41 BST | 15 Dec 27 09:07 GMT |
-| Pluto   | 08 May 27 13:55 BST | 18 Oct 27 04:49 BST |
+| Pluto   | 08 May 27 13:56 BST | 18 Oct 27 04:50 BST |
 +---------+---------------------+---------------------+
 
 ```
@@ -161,23 +169,49 @@ horoscope --moon [date]
 | 07 Jan 27 20:56 GMT | 🌑  | 22 Jan 27 12:33 GMT | 🌕  |
 | 06 Feb 27 16:00 GMT | 🌑  | 20 Feb 27 23:13 GMT | 🌕  |
 | 08 Mar 27 09:03 GMT | 🌑  | 22 Mar 27 10:16 GMT | 🌕  |
-| 07 Apr 27 00:26 BST | 🌑  | 20 Apr 27 23:12 BST | 🌕  |
+| 07 Apr 27 00:26 BST | 🌑  | 20 Apr 27 23:11 BST | 🌕  |
 | 06 May 27 11:58 BST | 🌑  | 20 May 27 12:13 BST | 🌕  |
 | 04 Jun 27 21:03 BST | 🌑  | 19 Jun 27 02:17 BST | 🌕  |
 | 04 Jul 27 04:24 BST | 🌑  | 18 Jul 27 17:03 BST | 🌕  |
 | 02 Aug 27 11:07 BST | 🌑  | 17 Aug 27 08:14 BST | 🌕  |
 | 31 Aug 27 18:20 BST | 🌑  | 15 Sep 27 23:31 BST | 🌕  |
 | 30 Sep 27 03:12 BST | 🌑  | 15 Oct 27 14:31 BST | 🌕  |
-| 29 Oct 27 14:36 BST | 🌑  | 14 Nov 27 03:40 GMT | 🌕  |
+| 29 Oct 27 14:35 BST | 🌑  | 14 Nov 27 03:40 GMT | 🌕  |
 | 28 Nov 27 03:51 GMT | 🌑  | 13 Dec 27 16:36 GMT | 🌕  |
 | 27 Dec 27 20:39 GMT | 🌑  | 12 Jan 28 04:13 GMT | 🌕  |
 +---------------------+-----+---------------------+-----+
 
 ```
 
-`--moon` gives the moments when the lit part of the Moon's disc is smallest and largest.
-Almanacs use the longitude of the Sun and the Moon instead,
-so a published moon calendar can differ by up to about 35 minutes.
+```text
+horoscope --almanac [date]
+
++---------------------+-----+---------------------+-----+
+| New Moon            |     | Full Moon           |     |
++---------------------+-----+---------------------+-----+
+| 07 Jan 27 20:24 GMT | 🌑  | 22 Jan 27 12:17 GMT | 🌕  |
+| 06 Feb 27 15:56 GMT | 🌑  | 20 Feb 27 23:24 GMT | 🌕  |
+| 08 Mar 27 09:29 GMT | 🌑  | 22 Mar 27 10:44 GMT | 🌕  |
+| 07 Apr 27 00:51 BST | 🌑  | 20 Apr 27 23:27 BST | 🌕  |
+| 06 May 27 11:59 BST | 🌑  | 20 May 27 11:59 BST | 🌕  |
+| 04 Jun 27 20:40 BST | 🌑  | 19 Jun 27 01:44 BST | 🌕  |
+| 04 Jul 27 04:02 BST | 🌑  | 18 Jul 27 16:45 BST | 🌕  |
+| 02 Aug 27 11:05 BST | 🌑  | 17 Aug 27 08:29 BST | 🌕  |
+| 31 Aug 27 18:41 BST | 🌑  | 16 Sep 27 00:04 BST | 🌕  |
+| 30 Sep 27 03:36 BST | 🌑  | 15 Oct 27 14:47 BST | 🌕  |
+| 29 Oct 27 14:37 BST | 🌑  | 14 Nov 27 03:26 GMT | 🌕  |
+| 28 Nov 27 03:24 GMT | 🌑  | 13 Dec 27 16:09 GMT | 🌕  |
+| 27 Dec 27 20:12 GMT | 🌑  | 12 Jan 28 04:03 GMT | 🌕  |
++---------------------+-----+---------------------+-----+
+
+```
+
+`--moon` and `--almanac` print the same new and full moons, timed by two definitions.
+`--moon` gives the moments when the lit part of the Moon's disc is smallest and largest;
+a solar or lunar eclipse is at its maximum close to that moment.
+`--almanac` gives the moments when the Moon's longitude equals the Sun's or lies opposite it,
+which is what a published moon calendar prints.
+The two can differ by up to about 35 minutes.
 
 ## Interpretation
 
