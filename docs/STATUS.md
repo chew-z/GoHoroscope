@@ -37,20 +37,18 @@ tags: [status]
 ## Recent changes
 
 - 2026-12-31 — The moon search behind `-m` was rewritten as one routine for both events
-  ([issue 6](https://github.com/chew-z/GoHoroscope/issues/6)).
+  (issues [5](https://github.com/chew-z/GoHoroscope/issues/5)
+  and [6](https://github.com/chew-z/GoHoroscope/issues/6)).
   It brackets the turning point of the lit fraction from any starting phase,
   then narrows it to the minute from samples inside the bracket.
   `Phase` now asks the ephemeris in Universal Time, which moves the moment about a minute earlier
-  (69 seconds in 2026; 42 in 1971): most printed times drop by one minute, some by none or two.
-  The new moons that were up to 17 minutes off are right.
+  (69 seconds in 2026; 42 in 1971).
   An ephemeris failure prints a message, not a table of garbage rows.
   The `goMoonPhase` dependency is gone.
+  Before: about one full moon in ten was up to 2.5 hours late, some tables opened with rows wrong by days,
+  and some new moons were up to 17 minutes off.
   Checked against a minute-by-minute sampling of the lit fraction:
-  all 759 rows of the 1990–2040 tables match to the minute.
-- 2026-12-31 — `-m` now looks for the full moon 13–16 days after the new moon
-  ([issue 5](https://github.com/chew-z/GoHoroscope/issues/5)). The old 14-day
-  lower bound missed early peaks, including 20 April 2027 at 22:12 UTC.
-  Superseded by the entry above.
+  all 1,460 rows of the 1971–2068 tables match to the minute.
 - 2026-12-31 — The date argument, the default date and the start of day are now reckoned in `CITY`,
   not in the machine's timezone
   ([issue 7](https://github.com/chew-z/GoHoroscope/issues/7)).
@@ -58,12 +56,11 @@ tags: [status]
   `bod` returns midnight in `location`. Output is unchanged when the machine's zone equals `CITY`.
   One test added (`utils_test.go`); `task check` green.
 - 2026-12-31 — Project review. `-m` reports least and greatest lit fraction by choice
-  (recorded in ARCHITECTURE.md); the two `-m` defects found then are fixed above.
+  (recorded in ARCHITECTURE.md); the `-m` defects found then are fixed above.
 - 2026-12-30 — Fixed the `-m` timezone bug: `julian()` (utils.go) fed local
   wall-clock fields to `swephgo.Julday`, which expects UT, so lunations printed
-  1 h (CET) / 2 h (CEST) early. Now converts to UTC first. `-m`'s 12 Aug 2026
-  new moon moved 17:47 → 19:47 CEST, matching `-e`'s 19:46 eclipse; the Apr 2027
-  full moon is now 21 Apr 01:27 CEST. `Retro`'s two inline `Julday` calls
+  1 h (CET) / 2 h (CEST) early. Now converts to UTC first.
+  `Retro`'s two inline `Julday` calls
   (astro.go) moved to `julian()` in lockstep so `-r` stays correct — fixing
   `julian()` alone would have shifted every `-r` row by the offset. `-e` and `-r`
   outputs unchanged; `-h` charts now cast at the true instant. Two regression

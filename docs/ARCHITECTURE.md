@@ -17,11 +17,11 @@ A terminal astrology tool: one binary, `horoscope`, prints birth charts
 and new/full moon times for a given date.
 It is a personal CLI, not a service — no network, no database.
 The HTTP/chart sibling lives in a separate repository,
-[GoHoroscopeChart](https://github.com/chew-z/GoHoroscopeChart) (README.md:7).
+[GoHoroscopeChart](https://github.com/chew-z/GoHoroscopeChart) (README.md:8).
 
 ## Components
 
-A flat `package main` at the repository root, three source files:
+A flat `package main` at the repository root: three source files and three test files.
 
 - `main.go` — CLI entry and output.
   Parses `horoscope -r|-e|-h|-m [date]` (main.go:30-86),
@@ -31,10 +31,10 @@ A flat `package main` at the repository root, three source files:
   `Bodies`, `Houses`, `Cusps`, `Aspect`, `Phase`, `Waldo` (planet position),
   `Retro`/`RetroUt` (station finding by parabolic fit plus bisection
   and velocity probes, astro.go:181-354), `SolarEclipse`, `LunarEclipse`,
-  the moon search (`moonPhase`, `nextMoonExtreme`, `refineMoonExtreme`, astro.go:474-561),
+  the moon search (`moonPhase`, `nextMoonExtreme`, `refineMoonExtreme`, astro.go:474-585),
   and the sign/house/planet-name lookups.
 - `utils.go` — Julian-day conversions (`jdToUTC`, `jdToLocal`, `julian`),
-  angle helpers, `moonEmoji`.
+  `bod` (midnight in `CITY`), angle helpers, `moonEmoji`.
 - `astro_test.go` — retrograde, Julian day and eclipse regression tests.
 - `moon_test.go` — moon search and table tests: the time scale, any starting phase,
   an ephemeris failure, and a 1990–2040 sweep.
@@ -53,7 +53,7 @@ One routine, `nextMoonExtreme` (astro.go:495-527), finds both events.
 It walks forward a day at a time until a daily sample of `Phase` lies beyond both its neighbors:
 lower for a new moon, higher for a full moon.
 That brackets the turning point within a day either side, whatever phase the walk started in.
-`refineMoonExtreme` (astro.go:533-561) then narrows the bracket to one minute
+`refineMoonExtreme` (astro.go:533-560) then narrows the bracket to one minute
 by comparing two samples inside it and dropping the outer third on the losing side.
 The walk goes on if the refined moment is not after the start.
 `moonPhase` (astro.go:474-484) is the next new moon, then the next full moon after it.
@@ -101,7 +101,7 @@ via `godotenv/autoload` (main.go:12):
 - `CITY` — IANA timezone name, e.g. `Europe/Warsaw` (main.go:18).
 - `LATITUDE`, `LONGITUDE` — decimal degrees (astro.go:34-35).
 - `HOUSE_SYSTEM` — one of Placidus, Koch, Porphyrius, Regiomontanus,
-  Equal, Whole (astro.go:53-60).
+  Equal, Whole (astro.go:53-60). Any other value computes Placidus; see OPEN_ITEMS.md.
 - `SWISSPATH` — directory of Swiss Ephemeris data files (main.go:21).
 
 Build-time configuration lives in `Taskfile.yml`:

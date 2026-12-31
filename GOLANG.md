@@ -2,7 +2,7 @@
 
 Go conventions for `GoHoroscope`.
 The house rules below hold across projects;
-the sections marked TODO belong to this project — fill them in.
+"Stack" and "Project conventions" are this project's own.
 
 ## Go version
 

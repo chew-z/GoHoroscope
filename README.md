@@ -3,7 +3,7 @@
 A bit of astrology in terminal with Go.
 
 Prints Ascendant, Houses, Zodiac signs, Aspects, Positions, Solar and Lunar eclipses,
-Retrograde movements, nearest New Moon and Full Moon time and date.
+Retrograde movements, and the New Moon and Full Moon times of the year.
 
 For an HTTP server with charts check [GoHoroscopeChart](https://github.com/chew-z/GoHoroscopeChart)
 
@@ -11,6 +11,7 @@ For an HTTP server with charts check [GoHoroscopeChart](https://github.com/chew-
 
 ```text
 - git clone https://github.com/chew-z/GoHoroscope.git
+- task tidy       # creates go.sum, which is not tracked
 - task build      # or: task install, to put horoscope in ~/.local/bin
 ```
 
@@ -24,6 +25,9 @@ After compiling the library, copy the libswe.so file to /usr/local/lib/
 cp libswe.so /usr/local/lib/
 ```
 
+The build needs Go 1.27, [Task](https://taskfile.dev) and cgo.
+Set `LIBSWE_LIBDIR` in `Taskfile.yml` to the folder that holds `libswe.so`; the linker looks there.
+
 [Download some ephemeris files](https://www.astro.com/ftp/swisseph/ephe/) and put them in a designated folder.
 _sepl_18.se1_ is a good place to start.
 
@@ -33,7 +37,7 @@ Finally you will need some shell variables
 ```sh
 export CITY="Europe/London"
 export LATITUDE="51.5072"
-export LONGITUDE="0.1276"
+export LONGITUDE="-0.1276"
 export HOUSE_SYSTEM="Placidus"
 export SWISSPATH="/usr/local/share/sweph/ephe"
 ```
@@ -42,122 +46,138 @@ or put variables in `.env` file looking like `.env.example`
 
 ## Usage
 
+Each command takes an optional date; without one it uses the current time.
+Dates are read, and times printed, in the `CITY` timezone.
+The short forms are `-h`, `-e`, `-r` and `-m`.
+
+The samples below were made with the settings above for `"2027-01-01 12:00"`.
+
 ```text
 horoscope --horoscope [date]
 
-20 Apr 22 10:48 CEST - lat: 52.43, lon: 20.89
-Ascendant: 139.43 MC: 33.71, House system: Placidus
+01 Jan 27 12:00 GMT - lat: 51.51, lon: -0.13
+Ascendant: 25.02 MC: 279.92, House system: Placidus
 
 +-------+----------+-------+-------------+
 | House | Position | Cusp  | Sign        |
 +-------+----------+-------+-------------+
-| I     | 139.43   | 19.43 | Leo         |
-| II    | 157.49   | 7.49  | Virgo       |
-| III   | 181.35   | 1.35  | Libra       |
-| IV    | 213.71   | 3.71  | Scorpio     |
-| V     | 253.68   | 13.68 | Sagittarius |
-| VI    | 290.72   | 20.72 | Capricorn   |
-| VII   | 319.43   | 19.43 | Aquarius    |
-| VIII  | 337.49   | 7.49  | Pisces      |
-| IX    | 1.35     | 1.35  | Aries       |
-| X     | 33.71    | 3.71  | Taurus      |
-| XI    | 73.68    | 13.68 | Gemini      |
-| XII   | 110.72   | 20.72 | Cancer      |
+| I     | 25.02    | 25.02 | Aries       |
+| II    | 61.57    | 1.57  | Gemini      |
+| III   | 82.35    | 22.35 | Gemini      |
+| IV    | 99.92    | 9.92  | Cancer      |
+| V     | 119.41   | 29.41 | Cancer      |
+| VI    | 148.20   | 28.20 | Leo         |
+| VII   | 205.02   | 25.02 | Libra       |
+| VIII  | 241.57   | 1.57  | Sagittarius |
+| IX    | 262.35   | 22.35 | Sagittarius |
+| X     | 279.92   | 9.92  | Capricorn   |
+| XI    | 299.41   | 29.41 | Capricorn   |
+| XII   | 328.20   | 28.20 | Aquarius    |
 +-------+----------+-------+-------------+
 
-+---------+----------+-------+-------------+--------------------------------+
-| Planet  | Position | House | Sign        | Aspects                        |
-+---------+----------+-------+-------------+--------------------------------+
-| Sun     | 30.34    | IX    | Taurus      |
-|         |          |       |             | Sextile Mars in Pisces         |
-|         |          |       |             | Square Pluto in Capricorn      |
-| Moon    | 259.69   | V     | Sagittarius |
-|         |          |       |             | Square Venus in Pisces         |
-|         |          |       |             | Sextile Saturn in Aquarius     |
-|         |          |       |             | Square Neptune in Pisces       |
-| Mercury | 47.68    | X     | Taurus      |
-|         |          |       |             | Sextile Venus in Pisces        |
-|         |          |       |             | Square Saturn in Aquarius      |
-|         |          |       |             | Conjunction Uranus in Taurus   |
-| Venus   | 346.21   | I     | Pisces      |
-|         |          |       |             | Conjunction Jupiter in Pisces  |
-|         |          |       |             | Sextile Uranus in Taurus       |
-|         |          |       |             | Conjunction Neptune in Pisces  |
-| Mars    | 334.02   | VII   | Pisces      |
-| Jupiter | 355.73   | I     | Pisces      |
-|         |          |       |             | Conjunction Neptune in Pisces  |
-|         |          |       |             | Sextile Pluto in Capricorn     |
-| Saturn  | 323.61   | VII   | Aquarius    |
-|         |          |       |             | Semi-sextile Neptune in Pisces |
-| Uranus  | 43.94    | X     | Taurus      |
-| Neptune | 354.24   | I     | Pisces      |
-| Pluto   | 298.58   | VI    | Capricorn   |
-+---------+----------+-------+-------------+--------------------------------+
++---------+----------+-------+-----------+----------------------------------+
+| Planet  | Position | House | Sign      | Aspects                          |
++---------+----------+-------+-----------+----------------------------------+
+| Sun     | 280.83   | X     | Capricorn |
+|         |          |       |           | Conjunction Mercury in Capricorn |
+|         |          |       |           | Trine Mars in Virgo              |
+|         |          |       |           | Square Saturn in Aries           |
+| Moon    | 210.90   | VII   | Scorpio   |
+|         |          |       |           | Quincunx Uranus in Gemini        |
+|         |          |       |           | Quincunx Neptune in Aries        |
+|         |          |       |           | Square Pluto in Aquarius         |
+| Mercury | 280.70   | X     | Capricorn |
+|         |          |       |           | Trine Mars in Virgo              |
+|         |          |       |           | Square Saturn in Aries           |
+| Venus   | 233.99   | VII   | Scorpio   |
+|         |          |       |           | Square Jupiter in Leo            |
+|         |          |       |           | Opposition Uranus in Gemini      |
+|         |          |       |           | Trine Neptune in Aries           |
+| Mars    | 159.93   | VI    | Virgo     |
+|         |          |       |           | Quincunx Saturn in Aries         |
+| Jupiter | 146.41   | V     | Leo       |
+|         |          |       |           | Square Uranus in Gemini          |
+| Saturn  | 8.35     | XII   | Aries     |
+|         |          |       |           | Conjunction Neptune in Aries     |
+|         |          |       |           | Sextile Pluto in Aquarius        |
+| Uranus  | 62.29    | II    | Gemini    |
+|         |          |       |           | Sextile Neptune in Aries         |
+|         |          |       |           | Trine Pluto in Aquarius          |
+| Neptune | 1.72     | XII   | Aries     |
+|         |          |       |           | Sextile Pluto in Aquarius        |
+| Pluto   | 304.37   | XI    | Aquarius  |
++---------+----------+-------+-----------+----------------------------------+
 
 ```
 
 ```text
 horoscope --eclipse [date]
 
-+--------------------------------+
-| Lunar Eclipse                  |
-+--------------------------------+
-| 2022-05-16 06:11:00 +0200 CEST |
-| 2022-11-08 11:59:00 +0100 CET  |
-| 2023-05-05 19:23:00 +0200 CEST |
-+--------------------------------+
++-------------------------------+
+| Lunar Eclipse                 |
++-------------------------------+
+| 2027-02-20 23:12:00 +0000 GMT |
+| 2027-07-18 17:03:00 +0100 BST |
+| 2027-08-17 08:13:00 +0100 BST |
+| 2028-01-12 04:13:00 +0000 GMT |
++-------------------------------+
 
-+--------------------------------+
-| Solar Eclipse                  |
-+--------------------------------+
-| 2022-04-30 22:41:00 +0200 CEST |
-| 2022-10-25 13:00:00 +0200 CEST |
-| 2023-04-20 06:16:00 +0200 CEST |
-+--------------------------------+
++-------------------------------+
+| Solar Eclipse                 |
++-------------------------------+
+| 2027-02-06 15:59:00 +0000 GMT |
+| 2027-08-02 11:06:00 +0100 BST |
+| 2028-01-26 15:07:00 +0000 GMT |
++-------------------------------+
 
 ```
 
 ```text
 horoscope --retrograde [date]
 
-+---------+----------------------+----------------------+
-| Planet  | Starts               | Ends                 |
-+---------+----------------------+----------------------+
-| Mercury | 10 May 22 13:49 CEST | 03 Jun 22 09:57 CEST |
-| Mercury | 10 Sep 22 05:27 CEST | 02 Oct 22 11:07 CEST |
-| Mercury | 29 Dec 22 10:24 CET  | 18 Jan 23 14:13 CET  |
-| Mars    | 30 Oct 22 14:25 CET  | 12 Jan 23 21:53 CET  |
-| Jupiter | 28 Jul 22 22:38 CEST | 24 Nov 22 00:02 CET  |
-| Saturn  | 04 Jun 22 23:46 CEST | 23 Oct 22 06:06 CEST |
-| Uranus  | 24 Aug 22 15:53 CEST | 22 Jan 23 23:56 CET  |
-| Neptune | 28 Jun 22 09:53 CEST | 04 Dec 22 01:12 CET  |
-| Pluto   | 29 Apr 22 20:33 CEST | 09 Oct 22 00:02 CEST |
-+---------+----------------------+----------------------+
++---------+---------------------+---------------------+
+| Planet  | Starts              | Ends                |
++---------+---------------------+---------------------+
+| Mercury | 09 Feb 27 17:36 GMT | 03 Mar 27 12:32 GMT |
+| Mercury | 10 Jun 27 19:15 BST | 04 Jul 27 20:39 BST |
+| Mercury | 07 Oct 27 15:37 BST | 28 Oct 27 15:11 BST |
+| Mars    | 10 Jan 27 12:59 GMT | 01 Apr 27 15:08 BST |
+| Jupiter | 01 Jan 27 00:00 GMT | 13 Apr 27 03:11 BST |
+| Saturn  | 09 Aug 27 19:06 BST | 24 Dec 27 02:47 GMT |
+| Uranus  | 01 Jan 27 00:00 GMT | 08 Feb 27 12:30 GMT |
+| Uranus  | 15 Sep 27 10:09 BST | 12 Feb 28 23:49 GMT |
+| Neptune | 09 Jul 27 23:41 BST | 15 Dec 27 09:07 GMT |
+| Pluto   | 08 May 27 13:55 BST | 18 Oct 27 04:49 BST |
++---------+---------------------+---------------------+
 
 ```
 
 ```text
 horoscope --moon [date]
 
-+----------------------+-----+----------------------+-----+
-| New Moon             |     | Full Moon            |     |
-+----------------------+-----+----------------------+-----+
-| 07 Jan 27 21:56 CET  | 🌑  | 22 Jan 27 13:33 CET  | 🌕  |
-| 06 Feb 27 17:00 CET  | 🌑  | 21 Feb 27 00:13 CET  | 🌕  |
-| 08 Mar 27 10:03 CET  | 🌑  | 22 Mar 27 11:16 CET  | 🌕  |
-| 07 Apr 27 01:26 CEST | 🌑  | 21 Apr 27 00:12 CEST | 🌕  |
-| 06 May 27 12:58 CEST | 🌑  | 20 May 27 13:13 CEST | 🌕  |
-| 04 Jun 27 22:03 CEST | 🌑  | 19 Jun 27 03:17 CEST | 🌕  |
-| 04 Jul 27 05:24 CEST | 🌑  | 18 Jul 27 18:03 CEST | 🌕  |
-| 02 Aug 27 12:07 CEST | 🌑  | 17 Aug 27 09:14 CEST | 🌕  |
-| 31 Aug 27 19:20 CEST | 🌑  | 16 Sep 27 00:31 CEST | 🌕  |
-| 30 Sep 27 04:12 CEST | 🌑  | 15 Oct 27 15:31 CEST | 🌕  |
-| 29 Oct 27 15:36 CEST | 🌑  | 14 Nov 27 04:40 CET  | 🌕  |
-| 28 Nov 27 04:51 CET  | 🌑  | 13 Dec 27 17:36 CET  | 🌕  |
-| 27 Dec 27 21:39 CET  | 🌑  | 12 Jan 28 05:13 CET  | 🌕  |
-+----------------------+-----+----------------------+-----+
++---------------------+-----+---------------------+-----+
+| New Moon            |     | Full Moon           |     |
++---------------------+-----+---------------------+-----+
+| 07 Jan 27 20:56 GMT | 🌑  | 22 Jan 27 12:33 GMT | 🌕  |
+| 06 Feb 27 16:00 GMT | 🌑  | 20 Feb 27 23:13 GMT | 🌕  |
+| 08 Mar 27 09:03 GMT | 🌑  | 22 Mar 27 10:16 GMT | 🌕  |
+| 07 Apr 27 00:26 BST | 🌑  | 20 Apr 27 23:12 BST | 🌕  |
+| 06 May 27 11:58 BST | 🌑  | 20 May 27 12:13 BST | 🌕  |
+| 04 Jun 27 21:03 BST | 🌑  | 19 Jun 27 02:17 BST | 🌕  |
+| 04 Jul 27 04:24 BST | 🌑  | 18 Jul 27 17:03 BST | 🌕  |
+| 02 Aug 27 11:07 BST | 🌑  | 17 Aug 27 08:14 BST | 🌕  |
+| 31 Aug 27 18:20 BST | 🌑  | 15 Sep 27 23:31 BST | 🌕  |
+| 30 Sep 27 03:12 BST | 🌑  | 15 Oct 27 14:31 BST | 🌕  |
+| 29 Oct 27 14:36 BST | 🌑  | 14 Nov 27 03:40 GMT | 🌕  |
+| 28 Nov 27 03:51 GMT | 🌑  | 13 Dec 27 16:36 GMT | 🌕  |
+| 27 Dec 27 20:39 GMT | 🌑  | 12 Jan 28 04:13 GMT | 🌕  |
++---------------------+-----+---------------------+-----+
 
 ```
+
+`--moon` gives the moments when the lit part of the Moon's disc is smallest and largest.
+Almanacs use the longitude of the Sun and the Moon instead,
+so a published moon calendar can differ by up to about 35 minutes.
 
 ## Interpretation
 
@@ -170,4 +190,4 @@ I find [Astrology King](https://astrologyking.com/) quite informative.
 
 [Retrograde planets](https://astrologyking.com/retrograde/)
 
-[Moon phases](https://astrologyking.com/2022-moon-phases-calendar/)
+[Moon phases](https://astrologyking.com/moon-phases/)

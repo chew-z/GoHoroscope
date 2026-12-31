@@ -18,9 +18,13 @@ tags: [open-items]
   Point the shell variable (or a `.env`) there, or copy the files to the
   expected location? Until then, runs use the Moshier fallback. User decides.
 - 2026-12-30 — Freehand works from a GitHub clone in a container, and
-  `libswe.so` is not in the repository, so `go build`/`go test` cannot link
-  there. Limit Freehand tasks to changes it cannot test, or add a way to
-  build libswe in the clone? (From the scaffold seeding notes.) User decides.
+  `libswe.so` is not in the repository.
+  On 2026-12-31 it built and tested there all the same (pull request 8):
+  the task description told it to build the library from the public source
+  (`github.com/aloistr/swisseph`, tag `v2.10.03`, `make libswe.so`), run `go mod tidy`,
+  and set `LIBRARY_PATH`, `LD_LIBRARY_PATH` and any non-empty `SWISSPATH`.
+  Keep writing that recipe into each task description, or put it in the repository
+  (a Taskfile task or a section of `AGENTS.md`)? User decides.
 - 2026-12-30 — The project has no database, but the scaffold's
   `database-exploration` skill and the `postgres` MCP entry are deployed here.
   Prune them, or keep them for cross-project database work from this session?
@@ -67,7 +71,8 @@ Evidence and measurements for the 2026-12-31 entries:
   (Moon 37 arcseconds). `RetroUt` compensates afterwards (astro.go:185).
   Fix: switch `Waldo` to `CalcUt` and drop the `Deltat` correction in `RetroUt`
   in the same change; `-r` output must not move. `Phase` already uses `PhenoUt`.
-- 2026-12-31 — README sample for `-h` predates the timezone fix.
 - 2026-12-30 — Dependencies are old: dateparse (2021),
   scylladb/termtables (which pulls the apcera fork as an indirect dep).
+  `github.com/mshafiee/swephgo` now redirects to `github.com/astrology-labs/swephgo`;
+  check whether the module path changed before updating it.
   `task deps:update` exists; run it deliberately, with the gate after.
